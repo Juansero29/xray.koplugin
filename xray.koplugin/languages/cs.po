@@ -785,33 +785,43 @@ msgstr "Jiná vazba (spojenec, rival…)"
 msgid "graph_add_relation"
 msgstr "Přidat vztah…"
 
+# en-hash: 8380f89565774f64796635f8c7aea941
 msgid "graph_analyze"
 msgstr "Analyzovat vztahy"
 
+# en-hash: 122e72b4bdccc7d492ccb2834bd38395
 msgid "graph_analyze_busy"
 msgstr "X-Ray zpracovává jiný požadavek. Zkuste to za chvíli znovu."
 
+# en-hash: 378efecff02ddf619d0017c30b893683
 msgid "graph_analyze_confirm"
 msgstr "Analyzovat vztahy mezi %d známými postavami podle aktuální mezipaměti X-Ray a textu až po vaši pozici čtení?"
 
+# en-hash: 664511664895eb33335ff127871d18dd
 msgid "graph_analyze_done"
 msgstr "Do grafu série bylo přidáno vztahů: %d."
 
+# en-hash: abc468bc9bd899f4eefe0d46219ab142
 msgid "graph_analyze_error"
 msgstr "Analýza vztahů selhala: %s"
 
+# en-hash: 69db59e72213322963cb24982058ceca
 msgid "graph_analyze_failed"
 msgstr "Výsledek analýzy vztahů se nepodařilo načíst."
 
+# en-hash: 544d98dd9a900eb142f57efce8a35943
 msgid "graph_analyze_no_people"
 msgstr "Před analýzou vztahů jsou potřeba alespoň dvě viditelné postavy."
 
+# en-hash: 88c47487c5c0eeade1bf74875d04058b
 msgid "graph_analyze_none"
 msgstr "Mezi známými postavami nebyly nalezeny žádné nové vztahy."
 
+# en-hash: 34a35f84d970efa1de8cc93628ae0eb7
 msgid "graph_analyze_offline"
 msgstr "Analýza vztahů vyžaduje připojení a klíč API."
 
+# en-hash: 232d76ce3e70a95d90fcfdb3bad88120
 msgid "graph_analyze_progress"
 msgstr "Analyzují se vztahy mezi známými postavami..."
 
@@ -842,6 +852,24 @@ msgstr "Soubor GEDCOM se nepodařilo exportovat: %s"
 # en-hash: c05fc51da8dd14749e8bfefe6cd5befa
 msgid "graph_export_map"
 msgstr "Exportovat / otevřít mapu postav"
+
+msgid "graph_import_done"
+msgstr ""
+
+msgid "graph_import_failed"
+msgstr ""
+
+msgid "graph_import_found"
+msgstr ""
+
+msgid "graph_import_map"
+msgstr ""
+
+msgid "graph_import_none"
+msgstr ""
+
+msgid "graph_import_pick"
+msgstr ""
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -1959,6 +1987,7 @@ msgstr "Rozpoznaná série"
 msgid "series_disabled_msg"
 msgstr "Automatická výzva pro tuto knihu je vypnuta. Shrnutí můžete načíst ručně z nabídky X-Ray."
 
+# en-hash: 5aa45447305c968d12ff4bc465f34fc8
 msgid "series_from_book_label"
 msgstr "[Z knihy %s]"
 

@@ -87,6 +87,7 @@ describe("X-Ray Architecture Contract Spec", function()
                 "showChoiceCard",
                 "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
+                "importCharacterMapGedcom", "importGedcomFile",
                 "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
                 "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult"
             }
@@ -314,17 +315,19 @@ describe("X-Ray Architecture Contract Spec", function()
                 "feedFromBook", "upsertCharacter", "snapshotAt", "listRelations",
                 "addSpouse", "addParentChild", "addAssociation", "addSibling",
                 "mergeAnalyzedRelations", "resolvePersonRef", "isPersonVisible",
+                "importParsedGedcom", "findPersonForGedcom", "firstSeenFromSnapshots",
             }) do
                 assert.are.equal("function", type(xray_series_graph[m]), "Missing xray_series_graph." .. m)
             end
             local xray_gedcom = require("xray_gedcom")
-            for _, m in ipairs({ "write", "writeFile", "formatName" }) do
+            for _, m in ipairs({ "write", "writeFile", "formatName", "parse", "parseFile", "parseName", "listChapterSnapshots" }) do
                 assert.are.equal("function", type(xray_gedcom[m]), "Missing xray_gedcom." .. m)
             end
             local xray_graph_ui = require("xray_graph_ui")
             for _, m in ipairs({
                 "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
+                "importCharacterMapGedcom", "importGedcomFile",
             }) do
                 assert.are.equal("function", type(xray_graph_ui[m]), "Missing xray_graph_ui." .. m)
             end

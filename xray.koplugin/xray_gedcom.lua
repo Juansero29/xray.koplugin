@@ -1,6 +1,6 @@
 --[[
     xray_gedcom.lua
-    GEDCOM 5.5 writer for the character-map website dialect
+    GEDCOM 5.5 writer and reader for the character-map website dialect
     (QUOT, FAM vs ASSO, Première mention / First mention).
 ]]
 
@@ -230,6 +230,251 @@ function Gedcom.writeFile(path, snapshot, opts)
     f:write(content)
     f:close()
     return true
+end
+
+function Gedcom.parseName(raw)
+    raw = trim(raw)
+    if raw == "" then return "" end
+    local display = raw:gsub("/([^/]*)/", "%1"):gsub("%s+", " ")
+    return trim(display)
+end
+
+function Gedcom.pointerId(token)
+    if type(token) ~= "string" then return nil end
+    return token:match("@([^@]+)@")
+end
+
+function Gedcom.chapterFromPath(path)
+    if type(path) ~= "string" then return nil end
+    local n = path:match("[Uu]p%-to%-[Cc]hapter%-(%d+)")
+    return n and tonumber(n) or nil
+end
+
+local function append_text(current, extra, concat)
+    extra = extra or ""
+    if not current or current == "" then return extra end
+    if concat then return current .. extra end
+    return current .. "\n" .. extra
+end
+
+local function note_role(note)
+    if type(note) ~= "string" then return nil end
+    local role = note:match("[Rr]ôle%s*:%s*([^\n]+)") or note:match("[Rr]ole%s*:%s*([^\n]+)")
+    role = trim(role or "")
+    if role == "" then return nil end
+    return role
+end
+
+local function present_note(note)
+    note = trim(note or "")
+    if note == "" then return nil end
+    return note
+end
+
+function Gedcom.parse(text)
+    if type(text) ~= "string" or trim(text) == "" then
+        return nil, "empty GEDCOM"
+    end
+    text = text:gsub("^\239\187\191", ""):gsub("\r\n", "\n"):gsub("\r", "\n")
+
+    local parsed = {
+        source = nil,
+        people = {},
+        families = {},
+        associations = {},
+    }
+
+    local record, sub, last_field
+    local function start_record(kind, id)
+        record = { kind = kind, id = id, aliases = {}, associations = {}, children = {}, notes = {}, quotes = {} }
+        sub = nil
+        last_field = nil
+        if kind == "INDI" and id then
+            parsed.people[id] = record
+        elseif kind == "FAM" and id then
+            parsed.families[id] = record
+        end
+    end
+
+    for line in (text .. "\n"):gmatch("(.-)\n") do
+        local level, xref, tag, value = line:match("^(%d+)%s+(@[^@]+@)%s+(%S+)%s*(.*)$")
+        if not level then
+            level, tag, value = line:match("^(%d+)%s+(%S+)%s*(.*)$")
+            xref = nil
+        end
+        if level then
+            level = tonumber(level)
+            value = value or ""
+            if level == 0 then
+                local id = Gedcom.pointerId(xref) or Gedcom.pointerId(tag)
+                local kind = (xref and tag) or value
+                if kind == "INDI" or kind == "FAM" then
+                    start_record(kind, id)
+                else
+                    record = { kind = kind or tag }
+                    sub = nil
+                    last_field = nil
+                    if (kind == "HEAD" or tag == "HEAD") then
+                        record.kind = "HEAD"
+                    end
+                end
+            elseif record then
+                if tag == "CONT" or tag == "CONC" then
+                    if last_field and last_field.obj then
+                        last_field.obj[last_field.key] = append_text(last_field.obj[last_field.key], value, tag == "CONC")
+                    end
+                elseif record.kind == "HEAD" and level == 1 and tag == "SOUR" then
+                    parsed.source = trim(value)
+                elseif record.kind == "INDI" then
+                    if level == 1 then
+                        sub = nil
+                        if tag == "NAME" then
+                            record.raw_name = value
+                            record.name = Gedcom.parseName(value)
+                            last_field = { obj = record, key = "name" }
+                        elseif tag == "SEX" then
+                            record.sex = trim(value)
+                        elseif tag == "OCCU" then
+                            record.occupation = trim(value)
+                            last_field = { obj = record, key = "occupation" }
+                        elseif tag == "NOTE" then
+                            record.note = value
+                            last_field = { obj = record, key = "note" }
+                        elseif tag == "QUOT" then
+                            local q = { text = value:gsub('^"(.*)"$', "%1") }
+                            table.insert(record.quotes, q)
+                            sub = q
+                            last_field = { obj = q, key = "text" }
+                        elseif tag == "ASSO" then
+                            local asso = { to = Gedcom.pointerId(value), notes = {} }
+                            table.insert(record.associations, asso)
+                            sub = asso
+                            last_field = nil
+                        elseif tag == "FAMS" or tag == "FAMC" then
+                            last_field = nil
+                        else
+                            last_field = nil
+                        end
+                    elseif level == 2 and tag == "NICK" then
+                        local nick = trim(value)
+                        if nick ~= "" then table.insert(record.aliases, nick) end
+                    elseif level == 2 and sub and record.quotes and sub.text and tag == "TYPE" then
+                        sub.type = trim(value)
+                    elseif sub and sub.to then
+                        if level == 2 and tag == "RELA" then
+                            sub.rela = trim(value)
+                        elseif level == 2 and tag == "NOTE" then
+                            table.insert(sub.notes, value)
+                            last_field = { obj = sub.notes, key = #sub.notes }
+                        elseif level == 2 and tag == "QUOT" then
+                            sub.quote = value:gsub('^"(.*)"$', "%1")
+                            last_field = { obj = sub, key = "quote" }
+                        end
+                    end
+                elseif record.kind == "FAM" then
+                    if level == 1 then
+                        sub = nil
+                        if tag == "HUSB" then
+                            record.husb = Gedcom.pointerId(value)
+                        elseif tag == "WIFE" then
+                            record.wife = Gedcom.pointerId(value)
+                        elseif tag == "NOTE" then
+                            record.note = value
+                            last_field = { obj = record, key = "note" }
+                        elseif tag == "QUOT" then
+                            record.quote = value:gsub('^"(.*)"$', "%1")
+                            last_field = { obj = record, key = "quote" }
+                        elseif tag == "CHIL" then
+                            local child = { id = Gedcom.pointerId(value) }
+                            table.insert(record.children, child)
+                            sub = child
+                            last_field = nil
+                        else
+                            last_field = nil
+                        end
+                    elseif sub and sub.id then
+                        if level == 2 and tag == "NOTE" then
+                            sub.note = value
+                            last_field = { obj = sub, key = "note" }
+                        elseif level == 2 and tag == "QUOT" then
+                            sub.quote = value:gsub('^"(.*)"$', "%1")
+                            last_field = { obj = sub, key = "quote" }
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    for id, person in pairs(parsed.people) do
+        person.id = id
+        person.description = present_note(person.note)
+        person.role = note_role(person.note)
+        if (not person.description or person.description == "") then
+            for _, q in ipairs(person.quotes or {}) do
+                local typ = (q.type or ""):lower()
+                if typ:find("mention", 1, true) or typ:find("premi", 1, true) then
+                    person.description = trim(q.text)
+                    break
+                end
+            end
+        end
+        if person.sex == "M" then
+            person.gender = "Male"
+        elseif person.sex == "F" then
+            person.gender = "Female"
+        end
+        for _, asso in ipairs(person.associations or {}) do
+            if asso.to then
+                table.insert(parsed.associations, {
+                    from = id,
+                    to = asso.to,
+                    rela = asso.rela or "Associated",
+                    note = (#(asso.notes or {}) > 0) and table.concat(asso.notes, "\n") or nil,
+                    quote = asso.quote,
+                })
+            end
+        end
+    end
+
+    return parsed
+end
+
+function Gedcom.parseFile(path)
+    if not path then return nil, "missing path" end
+    local f, err = io.open(path, "r")
+    if not f then return nil, err or "cannot open file" end
+    local text = f:read("*a")
+    f:close()
+    local parsed, parse_err = Gedcom.parse(text)
+    if not parsed then return nil, parse_err end
+    parsed.path = path
+    parsed.chapter_index = Gedcom.chapterFromPath(path)
+    return parsed
+end
+
+function Gedcom.listChapterSnapshots(path)
+    local list = {}
+    if type(path) ~= "string" then return list end
+    local dir, file = path:match("^(.*)/([^/]+)$")
+    if not dir then
+        dir, file = ".", path
+    end
+    local chapter = Gedcom.chapterFromPath(file) or Gedcom.chapterFromPath(path)
+    if not chapter then
+        table.insert(list, path)
+        return list
+    end
+    for n = 1, chapter do
+        local candidate = string.format("%s/up-to-chapter-%d.ged", dir, n)
+        local f = io.open(candidate, "r")
+        if f then
+            f:close()
+            table.insert(list, candidate)
+        end
+    end
+    if #list == 0 then table.insert(list, path) end
+    return list
 end
 
 return Gedcom

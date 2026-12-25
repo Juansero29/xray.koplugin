@@ -2,7 +2,7 @@
     xray_series_graph.lua
     Series-level character graph inspired by GEDCOM (INDI / FAM / ASSO).
     Runtime store is a Lua table under settings/xray/series/<slug>.graph.lua.
-    .ged files are export snapshots only.
+    .ged files are import/export snapshots of that graph.
 ]]
 
 local logger = require("logger")
@@ -22,8 +22,29 @@ local function trim(s)
     return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+local ACCENT_FOLD = {
+    ["à"] = "a", ["á"] = "a", ["â"] = "a", ["ã"] = "a", ["ä"] = "a", ["å"] = "a",
+    ["À"] = "a", ["Á"] = "a", ["Â"] = "a", ["Ã"] = "a", ["Ä"] = "a", ["Å"] = "a",
+    ["è"] = "e", ["é"] = "e", ["ê"] = "e", ["ë"] = "e",
+    ["È"] = "e", ["É"] = "e", ["Ê"] = "e", ["Ë"] = "e",
+    ["ì"] = "i", ["í"] = "i", ["î"] = "i", ["ï"] = "i",
+    ["Ì"] = "i", ["Í"] = "i", ["Î"] = "i", ["Ï"] = "i",
+    ["ò"] = "o", ["ó"] = "o", ["ô"] = "o", ["õ"] = "o", ["ö"] = "o",
+    ["Ò"] = "o", ["Ó"] = "o", ["Ô"] = "o", ["Õ"] = "o", ["Ö"] = "o",
+    ["ù"] = "u", ["ú"] = "u", ["û"] = "u", ["ü"] = "u",
+    ["Ù"] = "u", ["Ú"] = "u", ["Û"] = "u", ["Ü"] = "u",
+    ["ý"] = "y", ["ÿ"] = "y", ["Ý"] = "y",
+    ["ç"] = "c", ["Ç"] = "c", ["ñ"] = "n", ["Ñ"] = "n",
+    ["œ"] = "oe", ["Œ"] = "oe", ["æ"] = "ae", ["Æ"] = "ae",
+}
+
 local function norm(s)
-    s = trim(s):lower()
+    s = trim(s)
+    s = s:gsub("’", "'"):gsub("‘", "'"):gsub("`", "'"):gsub("´", "'"):gsub("ʼ", "'")
+    for accent, plain in pairs(ACCENT_FOLD) do
+        s = s:gsub(accent, plain)
+    end
+    s = s:lower()
     s = s:gsub("%s+", " ")
     return s
 end
@@ -968,6 +989,332 @@ function SeriesGraph:visiblePeople(graph, ctx)
     end
     table.sort(list, function(a, b) return norm(a.name) < norm(b.name) end)
     return list
+end
+
+local function token_count(s)
+    local n = 0
+    for _ in tostring(s or ""):gmatch("%S+") do n = n + 1 end
+    return n
+end
+
+local function last_token(s)
+    return tostring(s or ""):match("(%S+)$")
+end
+
+local DISTINGUISHING_EXTRA = {
+    pere = true, ["père"] = true, mere = true, ["mère"] = true,
+    vieux = true, jeune = true, fils = true, fille = true,
+}
+
+local function extra_tokens_distinguish(longer, shorter)
+    if longer:sub(1, #shorter + 1) ~= (shorter .. " ") then return true end
+    local extra = longer:sub(#shorter + 2)
+    for token in extra:gmatch("%S+") do
+        if DISTINGUISHING_EXTRA[token] then return true end
+    end
+    return false
+end
+
+local function names_match_loose(a, b)
+    a, b = norm(a), norm(b)
+    if a == "" or b == "" then return false end
+    if a == b then return true end
+    -- Require two tokens on the shorter name so aliases like "Jeanne" or "Jean"
+    -- cannot absorb a different person who merely shares a given name.
+    local shorter, longer = a, b
+    if #b < #a then shorter, longer = b, a end
+    if token_count(shorter) >= 2 and #shorter >= 6 then
+        if longer:sub(1, #shorter + 1) == (shorter .. " ") and not extra_tokens_distinguish(longer, shorter) then
+            return true
+        end
+    end
+    return false
+end
+
+local function person_claimed(person, claimed, gedcom_id)
+    if not person then return true end
+    if claimed and claimed[person.id] and claimed[person.id] ~= gedcom_id then return true end
+    if person.gedcom_id and gedcom_id and person.gedcom_id ~= gedcom_id then return true end
+    return false
+end
+
+function SeriesGraph:findPersonForGedcom(graph, ged_person, claimed)
+    if not graph or not ged_person then return nil end
+    if ged_person.id then
+        for _, person in pairs(graph.people or {}) do
+            if person.gedcom_id and person.gedcom_id == ged_person.id then
+                return person
+            end
+        end
+    end
+
+    local names = {}
+    if present(ged_person.name) then table.insert(names, ged_person.name) end
+    for _, alias in ipairs(ged_person.aliases or {}) do
+        if present(alias) then table.insert(names, alias) end
+    end
+
+    for _, name in ipairs(names) do
+        local exact = self:findPersonByName(graph, name)
+        if exact and not person_claimed(exact, claimed, ged_person.id) then
+            return exact
+        end
+    end
+
+    local candidates = {}
+    for _, name in ipairs(names) do
+        for _, person in pairs(graph.people or {}) do
+            if not person_claimed(person, claimed, ged_person.id) then
+                for _, existing in ipairs(self:personNames(person)) do
+                    if names_match_loose(existing, name) then
+                        candidates[person.id] = person
+                    end
+                end
+            end
+        end
+    end
+    local only, count = nil, 0
+    for _, person in pairs(candidates) do
+        count = count + 1
+        only = person
+    end
+    if count == 1 then return only end
+
+    -- Unique surname / single-token match, e.g. GEDCOM "Fiennes" → "Jean de Fiennes".
+    if present(ged_person.name) and token_count(norm(ged_person.name)) == 1 and #norm(ged_person.name) >= 6 then
+        local needle = norm(ged_person.name)
+        local hits, hit = 0, nil
+        for _, person in pairs(graph.people or {}) do
+            if not person_claimed(person, claimed, ged_person.id) then
+                local matched = false
+                for _, existing in ipairs(self:personNames(person)) do
+                    local folded = norm(existing)
+                    if folded == needle or last_token(folded) == needle then
+                        matched = true
+                        break
+                    end
+                end
+                if matched then
+                    hits = hits + 1
+                    hit = person
+                end
+            end
+        end
+        if hits == 1 then return hit end
+    end
+    return nil
+end
+
+local function gate_from_ctx(ctx, chapter_index)
+    ctx = ctx or {}
+    local gate = copy_gate(ctx.visible_from) or {}
+    if ctx.book_index then gate.book_index = gate.book_index or ctx.book_index end
+    if chapter_index then
+        gate.chapter_index = chapter_index
+    elseif ctx.chapter_index and not gate.chapter_index then
+        gate.chapter_index = ctx.chapter_index
+    end
+    if next(gate) == nil then return nil end
+    return gate
+end
+
+function SeriesGraph:importParsedGedcom(graph, parsed, ctx)
+    ctx = ctx or {}
+    graph = graph or self:emptyGraph(ctx.slug, ctx.series_name)
+    local stats = {
+        people_created = 0,
+        people_matched = 0,
+        people_enriched = 0,
+        families = 0,
+        associations = 0,
+        skipped = 0,
+    }
+    if type(parsed) ~= "table" or type(parsed.people) ~= "table" then
+        return graph, stats, "invalid GEDCOM data"
+    end
+
+    local id_map = {}
+    local default_chapter = ctx.import_chapter or parsed.chapter_index or ctx.chapter_index
+    local first_seen = ctx.first_seen or {}
+
+    local indi_ids = {}
+    for id in pairs(parsed.people) do table.insert(indi_ids, id) end
+    table.sort(indi_ids)
+
+    -- Exact matches first so a later namesake cannot steal an already identified person.
+    local claimed = {}
+    local pending = {}
+    for _, gid in ipairs(indi_ids) do
+        local src = parsed.people[gid]
+        if present(src.name) then
+            local names = { src.name }
+            for _, alias in ipairs(src.aliases or {}) do table.insert(names, alias) end
+            local exact
+            for _, name in ipairs(names) do
+                exact = self:findPersonByName(graph, name)
+                if exact and not person_claimed(exact, claimed, gid) then break end
+                exact = nil
+            end
+            if exact then
+                claimed[exact.id] = gid
+                pending[gid] = exact
+            end
+        end
+    end
+
+    for _, gid in ipairs(indi_ids) do
+        local src = parsed.people[gid]
+        if present(src.name) then
+            local chapter = (first_seen.people and first_seen.people[gid]) or default_chapter
+            local gate = gate_from_ctx(ctx, chapter)
+            local person = pending[gid] or self:findPersonForGedcom(graph, src, claimed)
+            local created = false
+            if not person then
+                person = select(1, self:upsertCharacter(graph, {
+                    name = src.name,
+                    aliases = src.aliases,
+                    gender = src.gender,
+                    occupation = src.occupation,
+                    role = src.role,
+                    description = src.description,
+                    visible_from = gate,
+                }, { book_index = ctx.book_index, chapter_index = chapter }))
+                created = person ~= nil
+                if created then stats.people_created = stats.people_created + 1 end
+            else
+                stats.people_matched = stats.people_matched + 1
+                local enriched = false
+                if present(src.name) and norm(src.name) ~= norm(person.name) then
+                    add_unique(person.aliases, src.name)
+                end
+                for _, alias in ipairs(src.aliases or {}) do
+                    if present(alias) and norm(alias) ~= norm(person.name) then
+                        add_unique(person.aliases, alias)
+                    end
+                end
+                if mergeField(person, "occupation", src.occupation) then enriched = true end
+                if mergeField(person, "role", src.role) then enriched = true end
+                if mergeField(person, "gender", src.gender) then enriched = true end
+                if mergeField(person, "description", src.description) then enriched = true end
+                local sex = mapSex(src.gender or src.sex or person.gender)
+                if sex and person.sex ~= sex then person.sex = sex; enriched = true end
+                if gate then
+                    person.visible_from = earlier_gate(person.visible_from, gate)
+                end
+                if ctx.book_index then
+                    person.books = person.books or {}
+                    local seen = false
+                    for _, b in ipairs(person.books) do
+                        if tonumber(b) == tonumber(ctx.book_index) then seen = true; break end
+                    end
+                    if not seen then table.insert(person.books, ctx.book_index) end
+                end
+                if enriched then stats.people_enriched = stats.people_enriched + 1 end
+            end
+            if person then
+                person.gedcom_id = gid
+                claimed[person.id] = gid
+                id_map[gid] = person.id
+            end
+        else
+            stats.skipped = stats.skipped + 1
+        end
+    end
+
+    local fam_ids = {}
+    for id in pairs(parsed.families or {}) do table.insert(fam_ids, id) end
+    table.sort(fam_ids)
+    for _, fid in ipairs(fam_ids) do
+        local src = parsed.families[fid]
+        local husb = src.husb and id_map[src.husb] or nil
+        local wife = src.wife and id_map[src.wife] or nil
+        local children = {}
+        for _, child in ipairs(src.children or {}) do
+            local cid = child.id and id_map[child.id]
+            if cid then
+                table.insert(children, {
+                    id = cid,
+                    note = child.note,
+                    quote = child.quote,
+                    visible_from = gate_from_ctx(ctx, (first_seen.families and first_seen.families[fid]) or default_chapter),
+                })
+            end
+        end
+        if husb or wife or #children > 0 then
+            local chapter = (first_seen.families and first_seen.families[fid]) or default_chapter
+            local gate = gate_from_ctx(ctx, chapter)
+            local existing
+            for _, fam in pairs(graph.families or {}) do
+                if fam.gedcom_id == fid then existing = fam; break end
+                if husb and wife and ((fam.husb == husb and fam.wife == wife) or (fam.husb == wife and fam.wife == husb)) then
+                    existing = fam
+                    break
+                end
+            end
+            if not existing then
+                local id = self:nextFamId(graph)
+                existing = { id = id, children = {} }
+                graph.families[id] = existing
+            end
+            existing.gedcom_id = fid
+            existing.husb = husb or existing.husb
+            existing.wife = wife or existing.wife
+            existing.note = present(src.note) and trim(src.note) or existing.note
+            existing.quote = present(src.quote) and trim(src.quote) or existing.quote
+            existing.visible_from = earlier_gate(existing.visible_from, gate)
+            for _, child in ipairs(children) do
+                if not familyHasChild(existing, child.id) then
+                    table.insert(existing.children, child)
+                end
+            end
+            stats.families = stats.families + 1
+        else
+            stats.skipped = stats.skipped + 1
+        end
+    end
+
+    for _, asso in ipairs(parsed.associations or {}) do
+        local from_id = asso.from and id_map[asso.from]
+        local to_id = asso.to and id_map[asso.to]
+        if from_id and to_id then
+            local key = asso.from .. ">" .. asso.to .. ">" .. tostring(asso.rela or "")
+            local chapter = (first_seen.associations and first_seen.associations[key]) or default_chapter
+            local before = #(graph.associations or {})
+            self:addAssociation(graph, from_id, to_id, asso.rela, asso.note, {
+                book_index = ctx.book_index,
+                chapter_index = chapter,
+                visible_from = gate_from_ctx(ctx, chapter),
+                quote = asso.quote,
+                note = asso.note,
+            })
+            if #(graph.associations or {}) > before then
+                stats.associations = stats.associations + 1
+            end
+        else
+            stats.skipped = stats.skipped + 1
+        end
+    end
+
+    graph.imported_gedcom = parsed.path or graph.imported_gedcom
+    return graph, stats
+end
+
+function SeriesGraph:firstSeenFromSnapshots(parsed_list)
+    local first = { people = {}, families = {}, associations = {} }
+    for _, parsed in ipairs(parsed_list or {}) do
+        local chapter = parsed.chapter_index or 1
+        for id in pairs(parsed.people or {}) do
+            if not first.people[id] then first.people[id] = chapter end
+        end
+        for id in pairs(parsed.families or {}) do
+            if not first.families[id] then first.families[id] = chapter end
+        end
+        for _, asso in ipairs(parsed.associations or {}) do
+            local key = tostring(asso.from) .. ">" .. tostring(asso.to) .. ">" .. tostring(asso.rela or "")
+            if not first.associations[key] then first.associations[key] = chapter end
+        end
+    end
+    return first
 end
 
 return SeriesGraph

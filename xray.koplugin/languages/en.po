@@ -641,6 +641,24 @@ msgstr "Could not export the GEDCOM file: %s"
 msgid "graph_export_map"
 msgstr "Export / open character map"
 
+msgid "graph_import_done"
+msgstr "Imported %d people, %d families, %d associations."
+
+msgid "graph_import_failed"
+msgstr "Could not import the GEDCOM file: %s"
+
+msgid "graph_import_found"
+msgstr "Import %s"
+
+msgid "graph_import_map"
+msgstr "Import character map / GEDCOM"
+
+msgid "graph_import_none"
+msgstr "No GEDCOM file found. Copy a .ged file to the device and try again."
+
+msgid "graph_import_pick"
+msgstr "Choose a GEDCOM file"
+
 msgid "graph_need_other_person"
 msgstr "Add another visible character before creating a relationship."
 

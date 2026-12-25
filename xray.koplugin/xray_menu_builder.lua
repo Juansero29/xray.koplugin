@@ -298,6 +298,15 @@ function M:getSubMenuItems()
                                         self:exportAndOpenCharacterMap()
                                     end
                                 end,
+                            },
+                            {
+                                text = self.loc:t("graph_import_map") or "Import character map / GEDCOM",
+                                keep_menu_open = true,
+                                callback = function()
+                                    if self.importCharacterMapGedcom then
+                                        self:importCharacterMapGedcom()
+                                    end
+                                end,
                             }
                         }
                     },

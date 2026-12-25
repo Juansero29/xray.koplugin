@@ -785,33 +785,43 @@ msgstr "رابط آخر (حليف، خصم…)"
 msgid "graph_add_relation"
 msgstr "إضافة علاقة…"
 
+# en-hash: 8380f89565774f64796635f8c7aea941
 msgid "graph_analyze"
 msgstr "تحليل العلاقات"
 
+# en-hash: 122e72b4bdccc7d492ccb2834bd38395
 msgid "graph_analyze_busy"
 msgstr "X-Ray مشغول بطلب آخر. حاول مرة أخرى بعد قليل."
 
+# en-hash: 378efecff02ddf619d0017c30b893683
 msgid "graph_analyze_confirm"
 msgstr "هل تريد تحليل العلاقات بين %d شخصية معروفة باستخدام ذاكرة X-Ray الحالية والنص حتى موضع قراءتك؟"
 
+# en-hash: 664511664895eb33335ff127871d18dd
 msgid "graph_analyze_done"
 msgstr "تمت إضافة %d علاقة إلى مخطط السلسلة."
 
+# en-hash: abc468bc9bd899f4eefe0d46219ab142
 msgid "graph_analyze_error"
 msgstr "فشل تحليل العلاقات: %s"
 
+# en-hash: 69db59e72213322963cb24982058ceca
 msgid "graph_analyze_failed"
 msgstr "تعذرت قراءة تحليل العلاقات."
 
+# en-hash: 544d98dd9a900eb142f57efce8a35943
 msgid "graph_analyze_no_people"
 msgstr "يلزم وجود شخصيتين ظاهرتين على الأقل قبل تحليل العلاقات."
 
+# en-hash: 88c47487c5c0eeade1bf74875d04058b
 msgid "graph_analyze_none"
 msgstr "لم يتم العثور على علاقات جديدة بين الشخصيات المعروفة."
 
+# en-hash: 34a35f84d970efa1de8cc93628ae0eb7
 msgid "graph_analyze_offline"
 msgstr "تحليل العلاقات يحتاج إلى اتصال ومفتاح واجهة برمجة التطبيقات."
 
+# en-hash: 232d76ce3e70a95d90fcfdb3bad88120
 msgid "graph_analyze_progress"
 msgstr "جارٍ تحليل العلاقات بين الشخصيات المعروفة..."
 
@@ -842,6 +852,24 @@ msgstr "تعذّر تصدير ملف GEDCOM: %s"
 # en-hash: c05fc51da8dd14749e8bfefe6cd5befa
 msgid "graph_export_map"
 msgstr "تصدير / فتح خريطة الشخصيات"
+
+msgid "graph_import_done"
+msgstr ""
+
+msgid "graph_import_failed"
+msgstr ""
+
+msgid "graph_import_found"
+msgstr ""
+
+msgid "graph_import_map"
+msgstr ""
+
+msgid "graph_import_none"
+msgstr ""
+
+msgid "graph_import_pick"
+msgstr ""
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -1959,6 +1987,7 @@ msgstr "تم الكشف عن سلسلة"
 msgid "series_disabled_msg"
 msgstr "تم تعطيل المطالبة التلقائية لهذا الكتاب. يمكنك جلب الملخص يدويًا من قائمة X-Ray."
 
+# en-hash: 5aa45447305c968d12ff4bc465f34fc8
 msgid "series_from_book_label"
 msgstr "[من الكتاب %s]"
 

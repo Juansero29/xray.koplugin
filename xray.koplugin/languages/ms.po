@@ -785,33 +785,43 @@ msgstr "Pautan lain (sekutu, saingan…)"
 msgid "graph_add_relation"
 msgstr "Tambah hubungan…"
 
+# en-hash: 8380f89565774f64796635f8c7aea941
 msgid "graph_analyze"
 msgstr "Analisis hubungan"
 
+# en-hash: 122e72b4bdccc7d492ccb2834bd38395
 msgid "graph_analyze_busy"
 msgstr "X-Ray sedang sibuk dengan permintaan lain. Cuba lagi sebentar nanti."
 
+# en-hash: 378efecff02ddf619d0017c30b893683
 msgid "graph_analyze_confirm"
 msgstr "Analisis hubungan antara %d watak yang diketahui menggunakan cache X-Ray semasa dan teks sehingga kedudukan bacaan anda?"
 
+# en-hash: 664511664895eb33335ff127871d18dd
 msgid "graph_analyze_done"
 msgstr "%d hubungan ditambah pada graf siri."
 
+# en-hash: abc468bc9bd899f4eefe0d46219ab142
 msgid "graph_analyze_error"
 msgstr "Analisis hubungan gagal: %s"
 
+# en-hash: 69db59e72213322963cb24982058ceca
 msgid "graph_analyze_failed"
 msgstr "Hasil analisis hubungan tidak dapat dibaca."
 
+# en-hash: 544d98dd9a900eb142f57efce8a35943
 msgid "graph_analyze_no_people"
 msgstr "Sekurang-kurangnya dua watak yang kelihatan diperlukan sebelum menganalisis hubungan."
 
+# en-hash: 88c47487c5c0eeade1bf74875d04058b
 msgid "graph_analyze_none"
 msgstr "Tiada hubungan baharu ditemui antara watak yang diketahui."
 
+# en-hash: 34a35f84d970efa1de8cc93628ae0eb7
 msgid "graph_analyze_offline"
 msgstr "Analisis hubungan memerlukan sambungan dan kunci API."
 
+# en-hash: 232d76ce3e70a95d90fcfdb3bad88120
 msgid "graph_analyze_progress"
 msgstr "Menganalisis hubungan antara watak yang diketahui..."
 
@@ -842,6 +852,24 @@ msgstr "Tidak dapat mengeksport fail GEDCOM: %s"
 # en-hash: c05fc51da8dd14749e8bfefe6cd5befa
 msgid "graph_export_map"
 msgstr "Eksport / buka peta watak"
+
+msgid "graph_import_done"
+msgstr ""
+
+msgid "graph_import_failed"
+msgstr ""
+
+msgid "graph_import_found"
+msgstr ""
+
+msgid "graph_import_map"
+msgstr ""
+
+msgid "graph_import_none"
+msgstr ""
+
+msgid "graph_import_pick"
+msgstr ""
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -1959,6 +1987,7 @@ msgstr "Siri Dikesan"
 msgid "series_disabled_msg"
 msgstr "Prom automatik dinyahaktifkan untuk buku ini. Anda boleh mengambil rumusan secara manual daripada menu X-Ray."
 
+# en-hash: 5aa45447305c968d12ff4bc465f34fc8
 msgid "series_from_book_label"
 msgstr "[Dari buku %s]"
 

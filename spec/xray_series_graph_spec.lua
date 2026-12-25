@@ -231,4 +231,125 @@ describe("xray_gedcom", function()
         assert.truthy(ged:find("Visible", 1, true))
         assert.is_nil(ged:find("Future", 1, true))
     end)
+
+    it("parses the website dialect and imports FAM plus ASSO into the series graph", function()
+        local ged = [[
+0 HEAD
+1 SOUR Le Roi de fer
+1 GEDC
+2 VERS 5.5
+1 CHAR UTF-8
+
+0 @I0001@ INDI
+1 NAME Philippe IV /le Bel/
+2 NICK Philippe le Bel
+1 SEX M
+1 OCCU Roi de France
+1 QUOT "Au début du quatorzième siècle, Philippe IV régnait."
+2 TYPE Première mention
+1 NOTE Roi de fer.
+2 CONT Rôle : Juge du bûcher.
+1 ASSO @I0003@
+2 RELA Souverain
+2 NOTE Marigny sert le roi.
+1 FAMS @F0001@
+
+0 @I0002@ INDI
+1 NAME Jeanne de /Champagne/
+1 SEX F
+1 OCCU Reine de France
+1 NOTE Épouse de Philippe le Bel.
+1 FAMS @F0001@
+
+0 @I0003@ INDI
+1 NAME Louis /de Navarre/
+2 NICK Louis Hutin
+1 SEX M
+1 OCCU Roi de Navarre
+1 NOTE Fils aîné du roi.
+1 FAMC @F0001@
+
+0 @F0001@ FAM
+1 HUSB @I0001@
+1 WIFE @I0002@
+1 CHIL @I0003@
+2 QUOT "Trois fils majeurs assuraient sa descendance."
+1 QUOT "Sa fille était mariée au roi Edouard II d'Angleterre."
+
+0 TRLR
+]]
+        assert.are.equal("Philippe IV le Bel", Gedcom.parseName("Philippe IV /le Bel/"))
+        local parsed = Gedcom.parse(ged)
+        assert.is_not_nil(parsed)
+        assert.are.equal("Philippe IV le Bel", parsed.people.I0001.name)
+        assert.are.equal("Louis de Navarre", parsed.people.I0003.name)
+        assert.are.equal("Louis Hutin", parsed.people.I0003.aliases[1])
+        assert.are.equal("F0001", next(parsed.families) and "F0001")
+        assert.are.equal(1, #parsed.associations)
+        assert.are.equal("Souverain", parsed.associations[1].rela)
+
+        local store = SeriesGraph:new()
+        local graph = store:emptyGraph("les_rois_maudits", "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Philippe IV le Bel", aliases = { "Philippe le Bel" }, gender = "Male" },
+                { name = "Louis X de France", aliases = { "Louis de Navarre", "Louis le Hutin" }, gender = "Male" },
+            },
+        }, { book_index = 4 })
+
+        local stats
+        graph, stats = store:importParsedGedcom(graph, parsed, {
+            book_index = 1,
+            import_chapter = 8,
+            first_seen = {
+                people = { I0001 = 1, I0002 = 1, I0003 = 1 },
+                families = { F0001 = 1 },
+                associations = { ["I0001>I0003>Souverain"] = 1 },
+            },
+        })
+        assert.are.equal(1, stats.people_created)
+        assert.are.equal(2, stats.people_matched)
+
+        -- A short alias such as "Jeanne" must not steal Jeanne de Champagne.
+        local probe = store:emptyGraph("probe", "Probe")
+        store:upsertCharacter(probe, {
+            name = "Jeanne de Bourgogne",
+            aliases = { "Jeanne", "Petite Jeanne" },
+            gender = "Female",
+        }, { book_index = 4 })
+        assert.is_nil(store:findPersonForGedcom(probe, { id = "I0099", name = "Jeanne de Champagne" }))
+        assert.is_nil(store:findPersonForGedcom(probe, { id = "I0051", name = "Jeanne de Navarre", aliases = { "la petite Jeanne" } }))
+        local father_probe = store:emptyGraph("probe2", "Probe")
+        store:upsertCharacter(father_probe, { name = "Gautier d'Aunay", gender = "Male" }, { book_index = 1 })
+        assert.is_nil(store:findPersonForGedcom(father_probe, { id = "I0043", name = "Gautier d'Aunay le père" }))
+
+        local philippe = store:findPersonByName(graph, "Philippe le Bel")
+        local louis = store:findPersonByName(graph, "Louis de Navarre")
+        local jeanne = store:findPersonByName(graph, "Jeanne de Champagne")
+        assert.is_not_nil(philippe)
+        assert.is_not_nil(louis)
+        assert.is_not_nil(jeanne)
+        assert.are.equal("Roi de France", philippe.occupation)
+        assert.are.equal(1, philippe.visible_from.book_index)
+
+        local rels = store:listRelations(graph, louis.id, { book_index = 4, full_book = true })
+        local parents = {}
+        for _, row in ipairs(rels) do
+            if row.role == "parent" then
+                parents[graph.people[row.other_id].name] = true
+            end
+        end
+        assert.is_true(parents["Philippe IV le Bel"])
+        assert.is_true(parents["Jeanne de Champagne"])
+
+        local p_rels = store:listRelations(graph, philippe.id, { book_index = 4, full_book = true })
+        local kinds = {}
+        for _, row in ipairs(p_rels) do kinds[row.kind .. ":" .. row.role] = graph.people[row.other_id].name end
+        assert.are.equal("Jeanne de Champagne", kinds["blood:spouse"])
+        assert.are.equal("Louis X de France", kinds["blood:child"])
+        assert.are.equal("Louis X de France", kinds["asso:Souverain"])
+
+        local early = store:listRelations(graph, philippe.id, { book_index = 1, chapter_index = 1, full_book = false })
+        assert.is_true(#early >= 1)
+    end)
 end)

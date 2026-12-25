@@ -265,6 +265,14 @@ function M:showCharacterRelationships(character, opts)
             self:exportAndOpenCharacterMap()
         end,
     })
+    table.insert(items, {
+        text = t(self, "graph_import_map", "Import character map / GEDCOM"),
+        callback = function()
+            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
+            self.active_graph_menu = nil
+            self:importCharacterMapGedcom()
+        end,
+    })
 
     if #rels == 0 then
         table.insert(items, {
@@ -572,6 +580,220 @@ function M:exportAndOpenCharacterMap()
         buttons = buttons,
     }
     UIManager:show(dialog)
+end
+
+function M:gedcomSearchPaths()
+    local DataStorage = require("datastorage")
+    local settings = DataStorage:getSettingsDir()
+    local slug = select(1, self:resolveSeriesGraphIdentity())
+    local paths = {
+        settings .. "/xray/series",
+        settings .. "/xray/series/ged",
+        settings .. "/xray",
+        "/sdcard/Download",
+        "/sdcard/downloads",
+        "/storage/emulated/0/Download",
+    }
+    if slug and slug ~= "" then
+        table.insert(paths, 1, settings .. "/xray/series/" .. slug)
+    end
+    return paths
+end
+
+function M:findDefaultGedcomFile()
+    local preferred = {}
+    for _, dir in ipairs(self:gedcomSearchPaths()) do
+        local listed = io.popen and io.popen('ls -1 "' .. dir .. '" 2>/dev/null')
+        if listed then
+            for name in listed:lines() do
+                if tostring(name):lower():match("%.ged$") then
+                    table.insert(preferred, dir .. "/" .. name)
+                end
+            end
+            listed:close()
+        end
+        local nested = io.popen and io.popen('ls -1 "' .. dir .. '/le-roi-de-fer" 2>/dev/null')
+        if nested then
+            for name in nested:lines() do
+                if tostring(name):lower():match("%.ged$") then
+                    table.insert(preferred, dir .. "/le-roi-de-fer/" .. name)
+                end
+            end
+            nested:close()
+        end
+    end
+    table.sort(preferred, function(a, b)
+        local ca = Gedcom.chapterFromPath(a) or 0
+        local cb = Gedcom.chapterFromPath(b) or 0
+        if ca ~= cb then return ca > cb end
+        return a > b
+    end)
+    return preferred[1], preferred
+end
+
+function M:applyImportedGraphToBookCache(graph, store)
+    local changed = false
+    local lists = { self.characters, self.book_data and self.book_data.characters }
+    for _, list in ipairs(lists) do
+        for _, character in ipairs(list or {}) do
+            local person = store:findPersonForCharacter(graph, character)
+            if person then
+                if character.graph_id ~= person.id then
+                    character.graph_id = person.id
+                    changed = true
+                end
+                if (not character.occupation or character.occupation == "" or character.occupation == "---")
+                    and person.occupation and person.occupation ~= "" then
+                    character.occupation = person.occupation
+                    changed = true
+                end
+                if (not character.gender or character.gender == "" or character.gender == "---")
+                    and person.gender and person.gender ~= "" then
+                    character.gender = person.gender
+                    changed = true
+                end
+                if (not character.description or character.description == "" or character.description == "---")
+                    and person.description and person.description ~= "" then
+                    character.description = person.description
+                    changed = true
+                end
+            end
+        end
+    end
+    if changed and self.saveCurrentBookCache and self.book_data then
+        self:saveCurrentBookCache(self.book_data)
+    end
+    return changed
+end
+
+function M:importGedcomFile(path, opts)
+    opts = opts or {}
+    if not path or path == "" then return nil, "missing path" end
+    local snapshots = Gedcom.listChapterSnapshots(path)
+    local parsed_list = {}
+    local latest
+    for _, snap_path in ipairs(snapshots) do
+        local parsed, err = Gedcom.parseFile(snap_path)
+        if not parsed then return nil, err or ("cannot parse " .. snap_path) end
+        parsed.chapter_index = parsed.chapter_index or Gedcom.chapterFromPath(snap_path)
+        table.insert(parsed_list, parsed)
+        latest = parsed
+    end
+    if not latest then
+        latest = select(1, Gedcom.parseFile(path))
+        if not latest then return nil, "cannot parse GEDCOM" end
+        parsed_list = { latest }
+    end
+
+    local graph, ctx, store = self:syncSeriesGraphFromBook()
+    local book_index = tonumber(opts.book_index) or 1
+    local first_seen = store:firstSeenFromSnapshots(parsed_list)
+    local import_ctx = {
+        slug = ctx.slug,
+        series_name = ctx.series_name,
+        book_index = book_index,
+        import_chapter = latest.chapter_index or Gedcom.chapterFromPath(path) or 1,
+        first_seen = first_seen,
+    }
+    local stats
+    graph, stats = store:importParsedGedcom(graph, latest, import_ctx)
+    store:save(ctx.slug, graph)
+    self._series_graph = graph
+    self._series_graph_ctx = ctx
+    self:applyImportedGraphToBookCache(graph, store)
+    stats = stats or {}
+    stats.path = path
+    stats.people = 0
+    for _ in pairs(latest.people or {}) do stats.people = stats.people + 1 end
+    stats.family_count = 0
+    for _ in pairs(latest.families or {}) do stats.family_count = stats.family_count + 1 end
+    stats.association_count = #(latest.associations or {})
+    return stats
+end
+
+function M:finishGedcomImport(path)
+    local book_index = 1
+    local lower = tostring(path or ""):lower()
+    if not (lower:find("le-roi-de-fer", 1, true) or lower:find("roi de fer", 1, true) or lower:find("roi_de_fer", 1, true)) then
+        local _, _, current_index = self:resolveSeriesGraphIdentity()
+        book_index = tonumber(current_index) or 1
+    end
+    local stats, err = self:importGedcomFile(path, { book_index = book_index })
+    if not stats then
+        UIManager:show(InfoMessage:new{
+            text = (t(self, "graph_import_failed", "Could not import the GEDCOM file: %s")):format(tostring(err)),
+            timeout = 4,
+        })
+        return
+    end
+    UIManager:show(InfoMessage:new{
+        text = (t(self, "graph_import_done", "Imported %d people, %d families, %d associations.")):format(
+            stats.people or 0, stats.family_count or 0, stats.association_count or 0),
+        timeout = 5,
+    })
+end
+
+function M:importCharacterMapGedcom()
+    local default_path, found = self:findDefaultGedcomFile()
+    local PathChooser = nil
+    local ok_pc, pc = pcall(require, "ui/widget/pathchooser")
+    if ok_pc then PathChooser = pc end
+
+    local function choose_file()
+        if not PathChooser then
+            if default_path then
+                self:finishGedcomImport(default_path)
+            else
+                UIManager:show(InfoMessage:new{
+                    text = t(self, "graph_import_none", "No GEDCOM file found. Copy a .ged file to the device and try again."),
+                    timeout = 4,
+                })
+            end
+            return
+        end
+        local start_dir = default_path and default_path:match("^(.*)/[^/]+$") or (self:gedcomSearchPaths()[1])
+        UIManager:show(PathChooser:new{
+            title = t(self, "graph_import_pick", "Choose a GEDCOM file"),
+            path = start_dir,
+            select_directory = false,
+            file_filter = function(filename)
+                return tostring(filename or ""):lower():match("%.ged$") ~= nil
+            end,
+            onConfirm = function(chosen)
+                self:finishGedcomImport(chosen)
+            end,
+        })
+    end
+
+    if default_path and found and #found > 0 then
+        local dialog
+        dialog = ButtonDialog:new{
+            title = t(self, "graph_import_map", "Import character map / GEDCOM"),
+            buttons = {
+                {{
+                    text = (t(self, "graph_import_found", "Import %s")):format(default_path:match("([^/]+)$") or default_path),
+                    callback = function()
+                        UIManager:close(dialog)
+                        self:finishGedcomImport(default_path)
+                    end,
+                }},
+                {{
+                    text = t(self, "graph_import_pick", "Choose a GEDCOM file"),
+                    callback = function()
+                        UIManager:close(dialog)
+                        choose_file()
+                    end,
+                }},
+                {{
+                    text = t(self, "cancel", "Cancel"),
+                    callback = function() UIManager:close(dialog) end,
+                }},
+            },
+        }
+        UIManager:show(dialog)
+        return
+    end
+    choose_file()
 end
 
 function M:clearSeriesGraphCache()
