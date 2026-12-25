@@ -232,6 +232,27 @@ describe("xray_series_scan", function()
         assert.is_true(loaded.paused)
     end)
 
+    it("extracts background chapter text from XPointers without calling getPageText", function()
+        local called_page_text = false
+        local document = {
+            getPageText = function()
+                called_page_text = true
+                error("getPageText should not run for a background book")
+            end,
+            getTextFromXPointers = function(_, start_xp, end_xp)
+                return "IX LES TIRE-LAINE texte du chapitre assez long pour le scan " .. tostring(start_xp) .. tostring(end_xp)
+            end,
+            getEndXPointer = function() return "xp-end" end,
+        }
+        local text = plugin:extractSeriesScanChapterText(
+            { owned = true, document = document, ui = { document = document } },
+            { title = "IX LES TIRE-LAINE", xpointer = "xp11", page = 70, end_page = 80 },
+            { xpointer = "xp12" }
+        )
+        assert.is_false(called_page_text)
+        assert.truthy(text:find("texte du chapitre", 1, true))
+    end)
+
     it("opens the current book without creating a second document", function()
         plugin.ui.document.file = "/books/tome4.epub"
         local handle = plugin:openSeriesScanDocument("/books/tome4.epub")

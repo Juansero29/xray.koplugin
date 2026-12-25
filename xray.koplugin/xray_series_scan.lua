@@ -463,16 +463,47 @@ function M:openSeriesScanDocument(path)
     if doc.loadDocument then
         pcall(function() doc:loadDocument() end)
     end
-    -- Best-effort layout so TOC page numbers exist for skip/resume.
-    pcall(function()
-        local Device = require("device")
-        local screen = Device and Device.screen
-        if doc.setDimensions and screen and screen.getWidth and screen.getHeight then
-            doc:setDimensions(screen:getWidth(), screen:getHeight())
-        end
-        if doc.render then doc:render() end
-    end)
+    -- Do not render a second CRE document. These EPUBs are large, and a second
+    -- layout pass can exhaust RAM while the current book is still open.
     return { ui = { document = doc }, document = doc, owned = true }
+end
+
+function M:extractSeriesScanChapterText(handle, chapter, next_chapter)
+    if not handle or not handle.document or not chapter then return "" end
+    local doc = handle.document
+    local ChapterAnalyzer = require(plugin_path .. "xray_chapteranalyzer")
+    local utf8_sub = ChapterAnalyzer.utf8_sub or function(s) return s end
+
+    -- Background CRE instances have no reader rolling view. The shared chapter
+    -- analyzer then treats them as PDF and calls getPageText(), which can crash.
+    if handle.owned then
+        if doc.getTextFromXPointers and chapter.xpointer then
+            local end_xp = next_chapter and next_chapter.xpointer
+            if not end_xp and doc.getEndXPointer then
+                local ok_end, xp = pcall(function() return doc:getEndXPointer() end)
+                if ok_end then end_xp = xp end
+            end
+            if end_xp then
+                local ok, txt = pcall(function()
+                    return doc:getTextFromXPointers(chapter.xpointer, end_xp)
+                end)
+                if ok and type(txt) == "string" and #txt > 0 then
+                    if #txt > MAX_CHAPTER_CHARS then return utf8_sub(txt, 1, MAX_CHAPTER_CHARS) end
+                    return txt
+                end
+            end
+        end
+        if doc.getTextFromXPointer and chapter.xpointer then
+            local ok, txt = pcall(function() return doc:getTextFromXPointer(chapter.xpointer) end)
+            if ok and type(txt) == "string" then
+                if #txt > MAX_CHAPTER_CHARS then return utf8_sub(txt, 1, MAX_CHAPTER_CHARS) end
+                return txt
+            end
+        end
+        return ""
+    end
+
+    return ChapterAnalyzer:getSingleChapterText(handle.ui, chapter, next_chapter, nil, MAX_CHAPTER_CHARS) or ""
 end
 
 function M:closeSeriesScanDocument(handle)
@@ -766,7 +797,7 @@ function M:_seriesScanProcess(job)
     local next_chapter = book.chapters[chapter.scan_index + 1]
     local text = ""
     self:withSeriesScanBookState(book, book.cache, job.handle, function()
-        text = ChapterAnalyzer:getSingleChapterText(job.handle.ui, chapter, next_chapter, nil, MAX_CHAPTER_CHARS) or ""
+        text = self:extractSeriesScanChapterText(job.handle, chapter, next_chapter) or ""
     end)
     if not text or #text < MIN_CHAPTER_CHARS then
         book.cache.chapters_fetched[chapter_id(chapter)] = true

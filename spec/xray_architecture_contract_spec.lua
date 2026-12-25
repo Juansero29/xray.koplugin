@@ -343,6 +343,7 @@ describe("X-Ray Architecture Contract Spec", function()
                 "isSeriesScanChapterComplete", "openSeriesScanDocument", "closeSeriesScanDocument",
                 "loadSeriesScanJob", "saveSeriesScanJob", "gedcomCoverageForBook",
                 "feedSeriesGraphFromScan", "onSeriesScanReaderReady",
+                "extractSeriesScanChapterText",
             }) do
                 assert.are.equal("function", type(xray_series_scan[m]), "Missing xray_series_scan." .. m)
             end
