@@ -6,6 +6,7 @@
 
 local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local SeriesGraph = require(plugin_path .. "xray_series_graph")
+local RichFields = require(plugin_path .. "xray_rich_fields")
 local utils = require(plugin_path .. "xray_utils")
 
 local Gedcom = {}
@@ -144,23 +145,44 @@ function Gedcom.write(snapshot, opts)
         if sex == "M" or sex == "F" then
             table.insert(lines, "1 SEX " .. sex)
         end
+        if present(p.birth_date) or present(p.birth_place) then
+            table.insert(lines, "1 BIRT")
+            if present(p.birth_date) then table.insert(lines, "2 DATE " .. ged_escape(p.birth_date)) end
+            if present(p.birth_place) then table.insert(lines, "2 PLAC " .. ged_escape(p.birth_place)) end
+        end
+        if present(p.death_date) or present(p.death_place) then
+            table.insert(lines, "1 DEAT")
+            if present(p.death_date) then table.insert(lines, "2 DATE " .. ged_escape(p.death_date)) end
+            if present(p.death_place) then table.insert(lines, "2 PLAC " .. ged_escape(p.death_place)) end
+        end
         if present(p.occupation) then
             table.insert(lines, "1 OCCU " .. ged_escape(p.occupation))
         elseif present(p.role) then
             table.insert(lines, "1 OCCU " .. ged_escape(p.role))
         end
-        if present(p.description) then
-            table.insert(lines, "1 QUOT " .. quote_text(p.description:sub(1, 240)))
+        local mention_quote = present(p.first_mention) and p.first_mention or (present(p.description) and p.description:sub(1, 240) or nil)
+        if present(mention_quote) then
+            table.insert(lines, "1 QUOT " .. quote_text(mention_quote))
             table.insert(lines, "2 TYPE " .. mention_type)
-            write_headed_text(lines, 1, "NOTE", p.description)
-            if present(p.role) then
-                table.insert(lines, "2 CONT Role: " .. ged_escape(p.role))
+        end
+        local note_lines = RichFields.gedcomNoteLines(p)
+        if #note_lines > 0 then
+            write_headed_text(lines, 1, "NOTE", table.concat(note_lines, "\n"))
+        end
+        for _, quote in ipairs(p.quotes or {}) do
+            if present(quote) then
+                table.insert(lines, "1 QUOT " .. quote_text(quote))
             end
-            if present(p.status) and p.status ~= "alive" then
-                table.insert(lines, "2 CONT Status: " .. ged_escape(p.status))
+        end
+        for _, ev in ipairs(p.events or {}) do
+            if type(ev) == "table" then
+                table.insert(lines, "1 EVEN")
+                if present(ev.type) then table.insert(lines, "2 TYPE " .. ged_escape(ev.type)) end
+                if present(ev.date) then table.insert(lines, "2 DATE " .. ged_escape(ev.date)) end
+                if present(ev.place) then table.insert(lines, "2 PLAC " .. ged_escape(ev.place)) end
+                if present(ev.note) then write_headed_text(lines, 2, "NOTE", ev.note) end
+                if present(ev.quote) then table.insert(lines, "2 QUOT " .. quote_text(ev.quote)) end
             end
-        elseif present(p.role) then
-            write_headed_text(lines, 1, "NOTE", "Role: " .. p.role)
         end
         for _, asso in ipairs(asso_of[id] or {}) do
             table.insert(lines, "1 ASSO " .. Gedcom.pointer(asso.to))
@@ -286,7 +308,7 @@ function Gedcom.parse(text)
 
     local record, sub, last_field
     local function start_record(kind, id)
-        record = { kind = kind, id = id, aliases = {}, associations = {}, children = {}, notes = {}, quotes = {} }
+        record = { kind = kind, id = id, aliases = {}, associations = {}, children = {}, notes = {}, quotes = {}, events = {} }
         sub = nil
         last_field = nil
         if kind == "INDI" and id then
@@ -337,6 +359,20 @@ function Gedcom.parse(text)
                         elseif tag == "OCCU" then
                             record.occupation = trim(value)
                             last_field = { obj = record, key = "occupation" }
+                        elseif tag == "BIRT" then
+                            record.birth = record.birth or {}
+                            sub = record.birth
+                            last_field = nil
+                        elseif tag == "DEAT" then
+                            record.death = record.death or {}
+                            sub = record.death
+                            last_field = nil
+                        elseif tag == "EVEN" then
+                            local ev = { notes = {} }
+                            record.events = record.events or {}
+                            table.insert(record.events, ev)
+                            sub = ev
+                            last_field = nil
                         elseif tag == "NOTE" then
                             record.note = value
                             last_field = { obj = record, key = "note" }
@@ -360,6 +396,19 @@ function Gedcom.parse(text)
                         if nick ~= "" then table.insert(record.aliases, nick) end
                     elseif level == 2 and sub and record.quotes and sub.text and tag == "TYPE" then
                         sub.type = trim(value)
+                    elseif level == 2 and sub and not sub.to and not sub.text and (sub == record.birth or sub == record.death or sub.notes) then
+                        if tag == "DATE" then
+                            sub.date = trim(value)
+                        elseif tag == "PLAC" then
+                            sub.place = trim(value)
+                        elseif tag == "TYPE" then
+                            sub.type = trim(value)
+                        elseif tag == "NOTE" then
+                            sub.note = value
+                            last_field = { obj = sub, key = "note" }
+                        elseif tag == "QUOT" then
+                            sub.quote = value:gsub('^"(.*)"$', "%1")
+                        end
                     elseif sub and sub.to then
                         if level == 2 and tag == "RELA" then
                             sub.rela = trim(value)
@@ -410,6 +459,34 @@ function Gedcom.parse(text)
         person.id = id
         person.description = present_note(person.note)
         person.role = note_role(person.note)
+        local parsed_fields = RichFields.parseNoteFields(person.note)
+        for k, v in pairs(parsed_fields) do
+            if k == "role" then
+                person.role = person.role or v
+            else
+                person[k] = v
+            end
+        end
+        if person.birth then
+            person.birth_date = person.birth.date
+            person.birth_place = person.birth.place
+        end
+        if person.death then
+            person.death_date = person.death.date
+            person.death_place = person.death.place
+        end
+        local spoken = {}
+        local first_mention
+        for _, q in ipairs(person.quotes or {}) do
+            local typ = (q.type or ""):lower()
+            if typ:find("mention", 1, true) or typ:find("premi", 1, true) then
+                first_mention = first_mention or trim(q.text)
+            elseif present(q.text) then
+                table.insert(spoken, trim(q.text))
+            end
+        end
+        person.first_mention = first_mention
+        person.quotes = spoken
         if (not person.description or person.description == "") then
             for _, q in ipairs(person.quotes or {}) do
                 local typ = (q.type or ""):lower()

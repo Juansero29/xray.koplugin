@@ -59,6 +59,7 @@ safeRequireMixin("xray_booktype")
 safeRequireMixin("xray_style_cards")
 safeRequireMixin("xray_menu_builder")
 safeRequireMixin("xray_timeline_summary")
+safeRequireMixin("xray_places")
 
 
 function XRayPlugin:init()
@@ -286,7 +287,9 @@ function XRayPlugin:destroy()
     if self.cancelTimelineSummary then
         pcall(function() self:cancelTimelineOffer() self:cancelTimelineSummary() end)
     end
-    if self.cancelGraphAnalyze then
+    if self.pauseGraphAnalyze then
+        pcall(function() self:pauseGraphAnalyze("plugin destroyed") end)
+    elseif self.cancelGraphAnalyze then
         pcall(function() self:cancelGraphAnalyze() end)
     end
     if self.pauseSeriesScan then
@@ -390,7 +393,9 @@ function XRayPlugin:onSuspend()
     if self.cancelTimelineRegeneration then
         pcall(function() self:cancelTimelineRegeneration() end)
     end
-    if self.cancelGraphAnalyze then
+    if self.pauseGraphAnalyze then
+        pcall(function() self:pauseGraphAnalyze("device suspended") end)
+    elseif self.cancelGraphAnalyze then
         pcall(function() self:cancelGraphAnalyze() end)
     end
     if self.pauseSeriesScan then
@@ -662,6 +667,15 @@ function XRayPlugin:reclaimMemory(level)
         end
         if self.pauseSeriesScan and self.isSeriesScanActive and self:isSeriesScanActive() then
             pcall(function() self:pauseSeriesScan("critical memory reclaim") end)
+            if self.showSeriesScanPausedDialog then
+                pcall(function() self:showSeriesScanPausedDialog("critical memory reclaim") end)
+            end
+        end
+        if self.pauseGraphAnalyze and self.isGraphAnalyzeActive and self:isGraphAnalyzeActive() then
+            pcall(function() self:pauseGraphAnalyze("critical memory reclaim") end)
+            if self.showGraphAnalyzePausedDialog then
+                pcall(function() self:showGraphAnalyzePausedDialog("critical memory reclaim") end)
+            end
         end
     end
 end
@@ -687,6 +701,9 @@ function XRayPlugin:onReaderReady()
     end
     if self.onSeriesScanReaderReady then
         pcall(function() self:onSeriesScanReaderReady() end)
+    end
+    if self.onGraphAnalyzeReaderReady then
+        pcall(function() self:onGraphAnalyzeReaderReady() end)
     end
     -- Reset per-session chapter fetch tracking
     self.last_auto_chapter = nil
@@ -1266,6 +1283,15 @@ end
 function XRayPlugin:onPageUpdate(pageno)
     if self.destroyed or not self.ui or not self.ui.document then return end
     self.last_pageno = pageno
+    if self.refreshCompanionRelationsOnChapterChange then
+        pcall(function() self:refreshCompanionRelationsOnChapterChange(pageno) end)
+    end
+    if self.scheduleCompanionSync then
+        self:scheduleCompanionSync()
+    end
+    if self.scheduleReadingEnrichment then
+        self:scheduleReadingEnrichment()
+    end
 
     if self.pending_return_banner then
         local p = self.pending_return_banner
@@ -1778,6 +1804,7 @@ function XRayPlugin:autoLoadCache()
         self.terms = cached_data.terms or {}
         self.images = cached_data.images or {}
         self.chapters_fetched = cached_data.chapters_fetched or {}
+        self.chapters_enriched = cached_data.chapters_enriched or {}
         if cached_data.timeline then
             for _, ev in ipairs(cached_data.timeline) do
                 if ev.chapter and ev.page then

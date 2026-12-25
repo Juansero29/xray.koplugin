@@ -21,6 +21,7 @@ local UIManager       = require("ui/uimanager")
 local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local utils = require(plugin_path .. "xray_utils")
 local SeriesManager = require(plugin_path .. "xray_seriesmanager")
+local Sheet = require(plugin_path .. "xray_sheet")
 
 local _asset_path_cache = {}
 local function getAssetPath(filename)
@@ -68,10 +69,6 @@ local DEFAULT_POPUP_FONT_SIZE = 22
 
 local function _textHasCJK(text)
     return utils:textHasCJK(text)
-end
-
-local function _getTruncatedText(text, limit_en, threshold_en)
-    return utils:getTruncatedText(text, limit_en, threshold_en)
 end
 
 local function _isCJKFontFamily(family)
@@ -379,42 +376,44 @@ function XRayBottomPopup:_buildContent()
     -- 1. Name (bold). Added once the buttons are known, as Edit and Delete sit beside it.
     local has_metadata = false
 
-    -- 2. Aliases
-    local aliases_str
-    if e.aliases then
-        local kept = {}
-        local name_lower = (e.name or ""):lower()
-        local src = (type(e.aliases) == "table") and e.aliases
-                 or (type(e.aliases) == "string") and { e.aliases } or {}
-        for _, a in ipairs(src) do
-            local al = tostring(a):match("^%s*(.-)%s*$")
-            if #al > 1 and not name_lower:find(al:lower(), 1, true) then
-                table.insert(kept, al)
+    -- 2. Labeled fields, in the same order as the companion sheet
+    local sheet_kind = "character"
+    local place_record = e
+    if e.is_timeline then
+        sheet_kind = "timeline"
+    elseif e.definition or e.expanded then
+        sheet_kind = "term"
+    elseif self.plugin and self.plugin.locations then
+        for _, loc_item in ipairs(self.plugin.locations) do
+            if loc_item.name and e.name and loc_item.name == e.name then
+                sheet_kind = "location"
+                place_record = loc_item
+                break
             end
         end
-        if #kept > 0 then aliases_str = table.concat(kept, ", ") end
     end
-    if aliases_str then
-        table.insert(vg_components, VerticalSpan:new{ width = gap })
-        table.insert(vg_components, make_text(get_loc_t("label_aliases", "ALIASES") .. ": " .. aliases_str, face_small_normal, "justify"))
+    if e.is_timeline and self.timeline_event then
+        e.timeline_event = self.timeline_event
+    end
+    local sheet_fields = Sheet.fieldsFor(self.plugin, e, sheet_kind)
+    if #sheet_fields > 0 then
+        Sheet.appendFields(vg_components, sheet_fields, {
+            width = inner_w,
+            align = align,
+            label_face = face_small_normal,
+            value_face = face_normal,
+            gap = math.max(gap, math.floor(fs * 0.28)),
+        })
         has_metadata = true
     end
 
-    -- 3. Combined non-description attributes (Role, Occupation, Gender)
-    local attrs = {}
-    if e.role and e.role ~= "" and e.role ~= "---" then
-        table.insert(attrs, e.role)
-    end
-    if e.occupation and e.occupation ~= "" and e.occupation ~= "---" then
-        table.insert(attrs, e.occupation)
-    end
-    if e.gender and e.gender ~= "" and e.gender ~= "---" then
-        table.insert(attrs, e.gender)
-    end
-
-    if #attrs > 0 then
+    local wiki_action = sheet_kind == "location" and self.plugin and self.plugin.placeWikipediaAction
+        and self.plugin.placeWikipediaAction(self.plugin, place_record)
+    if wiki_action == "message" then
         table.insert(vg_components, VerticalSpan:new{ width = gap })
-        table.insert(vg_components, make_text(table.concat(attrs, " | "), face_small_normal, "justify"))
+        table.insert(vg_components, make_text(
+            get_loc_t("places_start_companion", "Start the companion to see more details."),
+            face_small_normal, align))
         has_metadata = true
     end
 
@@ -425,24 +424,8 @@ function XRayBottomPopup:_buildContent()
         has_metadata = true
     end
 
-    -- 7. Description (with Preview/Read More truncation)
     local desc_str = tostring(e.description or e.biography or e.definition or e.desc or "")
     desc_str = desc_str:match("^%s*(.-)%s*$")
-    local display_desc = desc_str
-    local is_truncated = false
-    if desc_str ~= "" then
-        display_desc, is_truncated = _getTruncatedText(desc_str, 350, 400)
-        if is_truncated then
-            local last_space = display_desc:match("^.*()%s")
-            if last_space then
-                display_desc = display_desc:sub(1, last_space - 1)
-            end
-            display_desc = display_desc .. " ..."
-        end
-        local desc_gap = has_metadata and fs or gap
-        table.insert(vg_components, VerticalSpan:new{ width = desc_gap })
-        table.insert(vg_components, make_text(display_desc, face_normal, "justify"))
-    end
 
     -- ── buttons ──────────────────────────────────────────────────────────────
     local plugin = self.plugin
@@ -455,30 +438,14 @@ function XRayBottomPopup:_buildContent()
 
     local raw_button_defs = {}
 
-    -- A. Read More button (if truncated)
-    if is_truncated then
+    if wiki_action == "button" and plugin and plugin.openPlaceWikipedia then
         table.insert(raw_button_defs, {
-            label = get_loc_t("read_more", "Read More"),
+            label = get_loc_t("places_open_wikipedia", "Wikipedia"),
             cb = function()
                 UIManager:close(self)
-                local TextViewer = require("ui/widget/textviewer")
-                local full_text_for_viewer = tostring(e.name or "?") .. "\n"
-                if #attrs > 0 then
-                    full_text_for_viewer = full_text_for_viewer .. table.concat(attrs, " | ") .. "\n"
-                end
-                if aliases_str then
-                    full_text_for_viewer = full_text_for_viewer .. get_loc_t("label_aliases", "Aliases") .. ": " .. aliases_str .. "\n"
-                end
-                full_text_for_viewer = full_text_for_viewer .. "\n" .. desc_str
-                if e.ai_reasoning and e.ai_reasoning ~= "" then
-                    full_text_for_viewer = full_text_for_viewer .. "\n\n[" .. get_loc_t("label_reasoning", "AI Reasoning") .. "]\n" .. e.ai_reasoning
-                end
-                local viewer = TextViewer:new{
-                    modal = true, -- the list underneath is modal
-                    title = e.name,
-                    text = full_text_for_viewer,
-                }
-                UIManager:show(viewer)
+                UIManager:nextTick(function()
+                    plugin:openPlaceWikipedia(place_record)
+                end)
             end,
         })
     end
@@ -582,6 +549,15 @@ function XRayBottomPopup:_buildContent()
         })
     end
 
+    -- Always keep a visible close control: a tall sheet can leave no room to tap outside.
+    table.insert(raw_button_defs, {
+        label = get_loc_t("close", "Close"),
+        icon = "x.svg",
+        cb = function()
+            UIManager:close(self)
+        end,
+    })
+
     if #raw_button_defs > 0 then
         if self.focused_btn_index > #raw_button_defs then self.focused_btn_index = #raw_button_defs end
         if self.focused_btn_index < 1 then self.focused_btn_index = 1 end
@@ -591,8 +567,7 @@ function XRayBottomPopup:_buildContent()
 
     self.active_button_defs = raw_button_defs
 
-    -- Read More sits directly under the text; every other action shares one row.
-    -- Font/padding shrink step by step until the whole row fits the popup width.
+    -- Every action shares one row. Font/padding shrink until the row fits.
     local function build_btns(fs_try, pad_try)
         local out = {}
         for idx, bdef in ipairs(raw_button_defs) do
@@ -612,8 +587,8 @@ function XRayBottomPopup:_buildContent()
         return w + math.max(0, n - 1) * span
     end
 
-    local has_read_more = is_truncated and #raw_button_defs > 0
-    local action_count = #raw_button_defs - (has_read_more and 1 or 0)
+    local has_read_more = false
+    local action_count = #raw_button_defs
     for _, bdef in ipairs(raw_button_defs) do
         if bdef.icon then action_count = action_count - 1 end
     end
@@ -677,14 +652,40 @@ function XRayBottomPopup:_buildContent()
             HorizontalGroup:new(icons),
         }
     end
-    table.insert(vg_components, 1, name_widget)
-
-    if btn_row and #btn_row > 0 then
-        table.insert(vg_components, VerticalSpan:new{ width = has_read_more and math.max(14, gap * 3) or math.max(18, gap * 4) })
-        table.insert(vg_components, btn_row)
+    local function widget_height(widget)
+        if not widget or not widget.getSize then return 0 end
+        local ok, size = pcall(function() return widget:getSize() end)
+        if ok and size and size.h then return size.h end
+        return 0
     end
 
-    local vg = VerticalGroup:new(vg_components)
+    local body = VerticalGroup:new(vg_components)
+    local max_popup_h = sh - (Screen.scaleBySize and Screen:scaleBySize(12) or 12)
+    local name_h = widget_height(name_widget)
+    local btn_h = widget_height(btn_row)
+    local chrome_h = name_h + btn_h + math.floor(fs * 1.6) + 8
+    local body_budget = math.max(math.floor(sh * 0.28), max_popup_h - chrome_h)
+    local body_widget = body
+    if widget_height(body) > body_budget then
+        local ok_scroll, ScrollableContainer = pcall(require, "ui/widget/container/scrollablecontainer")
+        if ok_scroll and ScrollableContainer then
+            body_widget = ScrollableContainer:new{
+                dimen = Geom:new{ w = inner_w, h = body_budget },
+                show_parent = self,
+                body,
+            }
+            self.cropping_widget = body_widget
+        end
+    end
+
+    local vg_parts = { align = "left", name_widget }
+    table.insert(vg_parts, VerticalSpan:new{ width = math.max(8, math.floor(fs * 0.25)) })
+    table.insert(vg_parts, body_widget)
+    if btn_row and #btn_row > 0 then
+        table.insert(vg_parts, VerticalSpan:new{ width = has_read_more and math.max(14, gap * 3) or math.max(18, gap * 4) })
+        table.insert(vg_parts, btn_row)
+    end
+    local vg = VerticalGroup:new(vg_parts)
 
     -- ── frame: line flush on top, then padded content ─────────────────────
     local line_h    = (Size.line and Size.line.thick) or 2
@@ -730,7 +731,8 @@ function XRayBottomPopup:_buildContent()
 
     -- ── positioning ───────────────────────────────────────────────────────
     local popup_h = self.popup_frame:getSize().h
-    local popup_y = sh - popup_h
+    if popup_h > sh then popup_h = sh end
+    local popup_y = math.max(0, sh - popup_h)
 
     self.dimen = Geom:new{ x = 0, y = 0, w = sw, h = sh }
 
@@ -864,6 +866,10 @@ local function showBottomPopup(plugin, entity, opts)
     if not normalized.description and normalized.definition then
         normalized.description = normalized.definition
     end
+    if normalized.is_timeline and SeriesManager.displayBookChapterLabel then
+        normalized.name = SeriesManager.displayBookChapterLabel(normalized.name, entity.source_book or (opts and opts.timeline_event and opts.timeline_event.source_book), plugin and plugin.loc)
+    end
+    -- Rich fields stay separate so the sheet can show them as labeled rows.
     if normalized.description and SeriesManager.displaySeriesDescription then
         normalized.description = SeriesManager.displaySeriesDescription(normalized.description, plugin and plugin.loc)
     end

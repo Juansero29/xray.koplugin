@@ -15,6 +15,7 @@ describe("X-Ray Architecture Contract Spec", function()
     local xray_anthology, xray_booktype, xray_style_cards, xray_menu_builder
     local xray_duplicates, xray_onboarding, xray_horizon, xray_images_ui
     local xray_bottom_popup, xray_log_viewer, xray_series_ui, xray_conductor
+    local xray_places
 
     setup(function()
         main_plugin = dofile("xray.koplugin/main.lua")
@@ -38,6 +39,7 @@ describe("X-Ray Architecture Contract Spec", function()
         xray_aihelper = require("xray_aihelper")
         xray_utils = require("xray_utils")
         xray_conductor = require("xray_conductor")
+        xray_places = require("xray_places")
     end)
 
     describe("Module Export Contracts", function()
@@ -87,13 +89,17 @@ describe("X-Ray Architecture Contract Spec", function()
                 "showChoiceCard",
                 "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
-                "importCharacterMapGedcom", "importGedcomFile",
+                "importCharacterMapGedcom", "importGedcomFile", "mergeChapterDeltaRelations",
+                "rebuildSeriesGraphFromCaches", "cacheSliceForSeriesGraph",
                 "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
+                "pauseGraphAnalyze", "resumeGraphAnalyze", "isGraphAnalyzeActive",
                 "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult",
+                "onGraphAnalyzeReaderReady", "showGraphAnalyzePausedDialog",
                 "showSeriesScanDialog", "startSeriesScan", "pauseSeriesScan", "resumeSeriesScan",
                 "cancelSeriesScan", "isSeriesScanActive", "getSeriesScanProgressText",
                 "listSeriesScanBooks", "defaultSeriesScanStart", "buildSeriesScanChapters",
-                "isSeriesScanChapterComplete", "openSeriesScanDocument", "onSeriesScanReaderReady"
+                "isSeriesScanChapterComplete", "openSeriesScanDocument", "onSeriesScanReaderReady",
+                "showSeriesScanPausedDialog", "getSeriesScanPausedInstructions"
             }
             for _, m in ipairs(expected_ui_methods) do
                 assert.is_not_nil(xray_ui[m], "Missing method on xray_ui: " .. m)
@@ -240,7 +246,8 @@ describe("X-Ray Architecture Contract Spec", function()
             end
 
             local expected_menu_methods = {
-                "getMenuCounts", "getSubMenuItems", "addToMainMenu"
+                "getMenuCounts", "getSubMenuItems", "addToMainMenu",
+                "getThisBookMenuItems", "getSeriesMenuItems", "showScanActionsHelp"
             }
             for _, m in ipairs(expected_menu_methods) do
                 assert.is_not_nil(xray_menu_builder[m], "Missing method on xray_menu_builder: " .. m)
@@ -319,7 +326,9 @@ describe("X-Ray Architecture Contract Spec", function()
                 "feedFromBook", "upsertCharacter", "snapshotAt", "listRelations",
                 "addSpouse", "addParentChild", "addAssociation", "addSibling",
                 "mergeAnalyzedRelations", "resolvePersonRef", "isPersonVisible",
+                "relationsFromChapterDelta", "stampChapterRelationGates",
                 "importParsedGedcom", "findPersonForGedcom", "firstSeenFromSnapshots",
+                "feedChapterNarratives",
             }) do
                 assert.are.equal("function", type(xray_series_graph[m]), "Missing xray_series_graph." .. m)
             end
@@ -331,7 +340,8 @@ describe("X-Ray Architecture Contract Spec", function()
             for _, m in ipairs({
                 "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
-                "importCharacterMapGedcom", "importGedcomFile",
+                "importCharacterMapGedcom", "importGedcomFile", "mergeChapterDeltaRelations",
+                "rebuildSeriesGraphFromCaches", "cacheSliceForSeriesGraph",
             }) do
                 assert.are.equal("function", type(xray_graph_ui[m]), "Missing xray_graph_ui." .. m)
             end
@@ -344,14 +354,37 @@ describe("X-Ray Architecture Contract Spec", function()
                 "loadSeriesScanJob", "saveSeriesScanJob", "gedcomCoverageForBook",
                 "feedSeriesGraphFromScan", "onSeriesScanReaderReady",
                 "extractSeriesScanChapterText",
+                "showSeriesScanPausedDialog", "getSeriesScanPausedInstructions",
+                "fillSeriesScanChapterPages", "isSeriesScanChapterEnriched",
             }) do
                 assert.are.equal("function", type(xray_series_scan[m]), "Missing xray_series_scan." .. m)
+            end
+            local xray_rich_fields = require("xray_rich_fields")
+            for _, m in ipairs({
+                "mergeChapterRichFields", "formatCharacterSheet", "formatTimelineSheet",
+                "buildSidecar", "writeSidecar", "chapterNeedsEnrichment", "markChapterEnriched",
+                "mergeChapterRichFieldsFromDelta", "formatRichCharacterSheet", "formatRichTimelineSheet",
+                "restoreNarrativeMoments", "estimateMissingBirths", "scheduleReadingEnrichment",
+            }) do
+                assert.is_true(xray_rich_fields[m] ~= nil, "Missing xray_rich_fields." .. m)
+            end
+            local xray_companion = require("xray_companion")
+            for _, m in ipairs({
+                "companionSettings", "companionConfigured", "companionLiveUrl",
+                "syncCompanionNow", "scheduleCompanionSync", "companionSyncPlan",
+                "ensureCompanionGraph", "buildCompanionSnapshotPayload",
+                "companionGraphMissingFriezes",
+            }) do
+                assert.is_true(xray_companion[m] ~= nil, "Missing xray_companion." .. m)
             end
             local xray_graph_analyze = require("xray_graph_analyze")
             for _, m in ipairs({
                 "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
+                "pauseGraphAnalyze", "resumeGraphAnalyze", "isGraphAnalyzeActive",
                 "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult", "parseGraphAnalyzePayload",
                 "collectGraphAnalyzePeople", "buildGraphAnalyzeManifest",
+                "buildGraphAnalyzeBatches", "saveGraphAnalyzeJob", "loadGraphAnalyzeJob",
+                "onGraphAnalyzeReaderReady", "showGraphAnalyzePausedDialog",
             }) do
                 assert.are.equal("function", type(xray_graph_analyze[m]), "Missing xray_graph_analyze." .. m)
             end
@@ -370,6 +403,16 @@ describe("X-Ray Architecture Contract Spec", function()
                 assert.are.equal("function", type(xray_timeline_summary[m]), "Expected function for xray_timeline_summary." .. m)
             end
 
+            local expected_places_methods = {
+                "wikipediaTarget", "wikipediaOpener", "placeWikipediaAction", "openPlaceWikipedia",
+                "collectCompanionPlaces", "locateRealPlaces", "accuracyKm",
+                "applyChapterPlacesFromDelta",
+            }
+            for _, m in ipairs(expected_places_methods) do
+                assert.is_not_nil(xray_places[m], "Missing method on xray_places: " .. m)
+                assert.are.equal("function", type(xray_places[m]), "Expected function for xray_places." .. m)
+            end
+
             local expected_conductor_methods = {
                 "get", "isAvailable", "register", "runSlot", "reclaimMemory", "getMemoryStatus", "getStats"
             }
@@ -385,6 +428,7 @@ describe("X-Ray Architecture Contract Spec", function()
                 "onMemoryReclaim", "reclaimMemory", "isXRayForegroundOpen", "cancelBackgroundWork",
                 "onReaderReady", "onPageUpdate", "onDispatcherRegisterActions",
                 "addToMainMenu", "getSubMenuItems", "getMenuCounts",
+                "getThisBookMenuItems", "getSeriesMenuItems", "showScanActionsHelp",
                 "isAnthologyMode", "getCurrentStory", "resolveEntityStory", "ensureAnthologyDecision",
                 "detectBookTypeHeuristic", "getEffectiveBookType", "triggerBookTypeDetection",
                 "showUnitStyleCard", "showEntityStyleCard", "checkPrefetchHorizon",

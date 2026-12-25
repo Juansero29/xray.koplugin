@@ -8,6 +8,8 @@ if not ok or type(lfs) ~= "table" then
 end
 local logger = require("logger")
 local DataStorage = require("datastorage")
+local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
+local utils = require(plugin_path .. "xray_utils")
 
 local SeriesManager = {}
 
@@ -284,6 +286,15 @@ local function splitSections(text)
     return own, prior
 end
 
+-- The current book's own paragraphs, without "[From Book N]" sections copied from earlier volumes
+function SeriesManager.currentBookText(text)
+    if type(text) ~= "string" or text == "" then return text end
+    if not SeriesManager.hasPriorSection(text) then return text end
+    local own = splitSections(text)
+    if #own == 0 then return text end
+    return table.concat(own, "\n\n")
+end
+
 -- Only the "[From Book N]" sections of a description, or nil if there are none
 function SeriesManager.priorSections(text)
     if not SeriesManager.hasPriorSection(text) then return nil end
@@ -303,9 +314,29 @@ function SeriesManager.labelPriorText(text, index)
     return SeriesManager.reorderSeriesDescription(table.concat(prior, "\n\n"))
 end
 
+local function sectionBody(sec)
+    if type(sec) ~= "string" then return "" end
+    return (sec:gsub("^%[From Book [%d%.]+%]%s*", ""):gsub("%s+", " "):match("^%s*(.-)%s*$")) or ""
+end
+
+function SeriesManager.descriptionContainsSection(text, candidate)
+    local wanted = sectionBody(candidate)
+    if wanted == "" or type(text) ~= "string" or text == "" then return false end
+    local own, prior = splitSections(text)
+    for _, sec in ipairs(own) do
+        if sectionBody(sec) == wanted then return true end
+    end
+    for _, sec in ipairs(prior) do
+        if sectionBody(sec) == wanted then return true end
+    end
+    return false
+end
+
 -- Re-orders entity descriptions containing "[From Book ...]" sections so that
 -- the current book description appears FIRST, followed by each prior series description
 -- in chronological book order ([From Book 1], [From Book 2], etc.).
+-- Identical paragraphs are kept once: a later book that only repeats an earlier
+-- description does not get its own "[From Book N]" copy.
 function SeriesManager.reorderSeriesDescription(text)
     if not text or type(text) ~= "string" or not text:find("%[From Book [%d%.]+%]") then
         return text
@@ -352,13 +383,22 @@ function SeriesManager.reorderSeriesDescription(text)
     end)
 
     local combined = {}
+    local seen = {}
     if #current_parts > 0 then
-        table.insert(combined, table.concat(current_parts, "\n\n"))
+        local current = table.concat(current_parts, "\n\n")
+        table.insert(combined, current)
+        local body = sectionBody(current)
+        if body ~= "" then seen[body] = true end
     end
     for _, pb in ipairs(prior_books) do
-        table.insert(combined, pb.text)
+        local body = sectionBody(pb.text)
+        if body ~= "" and not seen[body] then
+            seen[body] = true
+            table.insert(combined, pb.text)
+        end
     end
 
+    if #combined == 0 then return text end
     return table.concat(combined, "\n\n")
 end
 
@@ -378,6 +418,7 @@ function SeriesManager.localizePriorLabels(text, label_fmt)
 end
 
 function SeriesManager.displaySeriesDescription(text, loc)
+    text = SeriesManager.reorderSeriesDescription(text)
     local fmt = "[From Book %s]"
     if loc and loc.t then
         local translated = loc:t("series_from_book_label")
@@ -386,6 +427,52 @@ function SeriesManager.displaySeriesDescription(text, loc)
         end
     end
     return SeriesManager.localizePriorLabels(text, fmt)
+end
+
+local function locText(loc, key, fallback)
+    if loc and loc.t then
+        local translated = loc:t(key)
+        if type(translated) == "string" and translated ~= "" and translated ~= key then
+            return translated
+        end
+    end
+    return fallback
+end
+
+local function formatLoc(fmt, ...)
+    local ok, labeled = pcall(string.format, fmt, ...)
+    if ok and type(labeled) == "string" then return labeled end
+    return nil
+end
+
+-- Localize stored "[Book N: Title]" chronology labels at display time.
+-- Cache and parsers keep the English marker so existing series caches stay readable.
+function SeriesManager.displayBookChapterLabel(chapter, source_book, loc)
+    local raw = type(chapter) == "string" and chapter or ""
+    local inner = raw:gsub("^%s*%[", ""):gsub("%]%s*$", ""):match("^%s*(.-)%s*$") or ""
+    local title_fmt = locText(loc, "series_book_n_title", "Book %s: %s")
+    local num_fmt = locText(loc, "series_book_n", "Book %s")
+    local prior_fallback = locText(loc, "series_prior_book", "Prior Book")
+
+    local num, name = inner:match("^[Bb]ook%s+(%d+%.?%d*)%s*:%s*(.+)$")
+    if num and name and name ~= "" then
+        return formatLoc(title_fmt, num, name) or string.format("Book %s: %s", num, name)
+    end
+
+    local num_only = inner:match("^[Bb]ook%s+(%d+%.?%d*)$")
+    if num_only then
+        return formatLoc(num_fmt, num_only) or ("Book " .. num_only)
+    end
+
+    -- Already-localized labels (and ordinary chapter titles) stay unchanged.
+    if inner ~= "" then return inner end
+
+    if source_book ~= nil and tostring(source_book) ~= "" then
+        local idx = SeriesManager.formatIndex and SeriesManager.formatIndex(source_book) or tostring(source_book)
+        return formatLoc(num_fmt, idx) or ("Book " .. tostring(idx))
+    end
+
+    return prior_fallback
 end
 
 -- Books on the device whose metadata places them before the current book in this series
@@ -634,11 +721,36 @@ function SeriesManager:loadSeriesCache(slug)
         if f then f:close() else return nil end
     end
     
-    local success, data = pcall(dofile, cache_file)
-    if success and type(data) == "table" and data.cache_version == "6.0" then
+    local data = utils.loadLuaTableFile and utils.loadLuaTableFile(cache_file) or nil
+    if type(data) == "table" and data.cache_version == "6.0" then
         return data
     end
     return nil
+end
+
+-- The series cache remembers which file is tome 1, tome 2, and so on.
+-- KOReader metadata can name the series and still omit series_index.
+function SeriesManager:seriesIndexForPath(slug, book_path)
+    if not slug or slug == "" or not book_path or book_path == "" then return nil end
+    local cache = self:loadSeriesCache(slug)
+    if not cache or type(cache.book_paths) ~= "table" then return nil end
+    local want = tostring(book_path)
+    local want_name = want:match("([^/\\]+)$")
+    local basename_hit = nil
+    for idx, path in pairs(cache.book_paths) do
+        if path and tostring(path) == want then
+            return tonumber(idx)
+        end
+        local name = path and tostring(path):match("([^/\\]+)$")
+        if want_name and name == want_name then
+            if basename_hit then
+                basename_hit = nil
+                break
+            end
+            basename_hit = tonumber(idx)
+        end
+    end
+    return basename_hit
 end
 
 -- Resolve series information from book_data or document metadata
@@ -1010,8 +1122,8 @@ local function safeLoadCacheFile(file_path)
     local f = io.open(file_path, "r")
     if not f then return nil end
     f:close()
-    local success, data = pcall(dofile, file_path)
-    if success and type(data) == "table" then
+    local data = utils.loadLuaTableFile and utils.loadLuaTableFile(file_path) or nil
+    if type(data) == "table" then
         return data
     end
     return nil
@@ -1058,6 +1170,26 @@ function SeriesManager:findLocalBookXRay(series_info, target_index, current_book
                         break
                     end
                 end
+            end
+            -- The series cache file can be newer than a book sidecar while still
+            -- holding an older, shorter copy of that book. Prefer the sidecar.
+            local sidecar_loaded = nil
+            if tracked_path then
+                if cache_manager and cache_manager.loadCache then
+                    sidecar_loaded = cache_manager:loadCache(tracked_path)
+                end
+                if not sidecar_loaded then
+                    local cand_dirs = self:getCandidateSidecarDirs(tracked_path)
+                    for _, sdr_dir in ipairs(cand_dirs) do
+                        sidecar_loaded = safeLoadCacheFile(sdr_dir .. "/xray_cache.lua")
+                        if sidecar_loaded then break end
+                    end
+                end
+            end
+            if sidecar_loaded and SeriesManager.hasBookEntities(sidecar_loaded) then
+                if entry.timeline_summarized then summarized_entry = entry end
+                local ok, updated = self:syncBookToSeriesCache(slug, target_index, keepSummary(sidecar_loaded), tracked_path)
+                return updated and updated.books and updated.books[target_index] or sidecar_loaded
             end
             if not sidecar_newer then
                 if not force_reload then
@@ -1554,7 +1686,7 @@ function SeriesManager:serializeToFile(f, obj, indent, seen)
             if type(v) ~= "function" and type(v) ~= "userdata" and type(v) ~= "thread" and (type(k) ~= "string" or k:sub(1, 1) ~= "_") then
                 f:write(child_indent)
                 if type(k) == "string" then
-                    if k:match("^[%a_][%w_]*$") then
+                    if utils.isSafeLuaKey(k) then
                         f:write(k)
                         f:write(" = ")
                     else

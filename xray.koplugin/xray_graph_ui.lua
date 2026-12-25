@@ -11,6 +11,7 @@ local logger = require("logger")
 local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local SeriesGraph = require(plugin_path .. "xray_series_graph")
 local Gedcom = require(plugin_path .. "xray_gedcom")
+local RichFields = require(plugin_path .. "xray_rich_fields")
 local SeriesManager = require(plugin_path .. "xray_seriesmanager")
 local utils = require(plugin_path .. "xray_utils")
 
@@ -47,7 +48,15 @@ function M:resolveSeriesGraphIdentity()
         info = self.series_manager:getSeriesInfo(self.book_data, props, title, author)
     end
     if info and info.slug and info.slug ~= "" and info.slug ~= "series" then
-        return info.slug, info.name or info.slug, tonumber(info.index) or tonumber(self.book_data and self.book_data.series_index) or 1
+        local doc_file = self.ui and self.ui.document and self.ui.document.file
+        local mapped = self.series_manager and self.series_manager.seriesIndexForPath
+            and self.series_manager:seriesIndexForPath(info.slug, doc_file)
+        local cached = tonumber(self.book_data and self.book_data.series_index)
+        local index = mapped or cached
+        if not index and info.has_explicit_index then
+            index = tonumber(info.index)
+        end
+        return info.slug, info.name or info.slug, index or tonumber(info.index) or 1
     end
 
     local title = (self.book_data and (self.book_data.series or self.book_data.title or self.book_data.book_title))
@@ -72,6 +81,17 @@ function M:getSeriesGraphContext()
         page = page,
         full_book = full_book and true or false,
     }
+    if self.getChapterPageBounds then
+        local start_page, end_page = self:getChapterPageBounds(chapter)
+        ctx.ch_start_page = start_page
+        ctx.ch_end_page = end_page
+        if start_page and end_page and end_page > start_page and page then
+            local pct = (tonumber(page) - start_page) / (end_page - start_page)
+            if pct < 0 then pct = 0 end
+            if pct > 1 then pct = 1 end
+            ctx.chapter_pct = pct
+        end
+    end
     if self.isPositionGateUnlocked then
         ctx.is_gate_unlocked = function(gate)
             return self:isPositionGateUnlocked(gate, chapter, page, { is_state_update = false })
@@ -80,12 +100,285 @@ function M:getSeriesGraphContext()
     return ctx
 end
 
+function M:seriesGraphViewKey(ctx)
+    ctx = ctx or (self.getSeriesGraphContext and self:getSeriesGraphContext()) or {}
+    return tostring(ctx.slug or "") .. ":" .. tostring(ctx.book_index or "") .. ":" .. tostring(ctx.chapter_index or "")
+end
+
+function M:noteSeriesGraphView(ctx)
+    self._series_graph_view = self:seriesGraphViewKey(ctx)
+end
+
+-- Opening a sheet or a relations list must reuse the graph already built for this chapter.
+-- A cache save can bump cached_at without changing relationships, so UI reuse follows
+-- the chapter the graph was built for, not the companion stale check.
+function M:seriesGraphIsReusable()
+    local ctx = self:getSeriesGraphContext()
+    local graph = self._series_graph
+    if not graph or graph.series_slug ~= ctx.slug then
+        local store = self:getSeriesGraphStore()
+        graph = store:load(ctx.slug)
+        if graph then self._series_graph = graph end
+    end
+    if not graph then return false end
+    if graph.built_book == nil or graph.built_chapter == nil then
+        if self._series_graph_view and self._series_graph_view ~= self:seriesGraphViewKey(ctx) then
+            return false
+        end
+        if self.companionGraphIsStale and self:companionGraphIsStale() then
+            return false
+        end
+        return true
+    end
+    if tonumber(graph.built_book) ~= tonumber(ctx.book_index) then return false end
+    if tonumber(graph.built_chapter) ~= tonumber(ctx.chapter_index) then return false end
+    return true
+end
+
+function M:loadSeriesGraphForView()
+    if self:seriesGraphIsReusable() then
+        local graph, ctx, store = self:loadOrCreateSeriesGraph()
+        if self.noteSeriesGraphView then self:noteSeriesGraphView(ctx) end
+        return graph, ctx, store
+    end
+    return self:syncSeriesGraphFromBook()
+end
+
 function M:loadOrCreateSeriesGraph()
     local store = self:getSeriesGraphStore()
     local ctx = self:getSeriesGraphContext()
-    local graph = store:load(ctx.slug) or store:emptyGraph(ctx.slug, ctx.series_name)
+    local graph = self._series_graph
+    if not graph or graph.series_slug ~= ctx.slug then
+        graph = store:load(ctx.slug) or store:emptyGraph(ctx.slug, ctx.series_name)
+        self._series_graph = graph
+    end
     graph.series_name = ctx.series_name or graph.series_name
+    self._series_graph_ctx = ctx
     return graph, ctx, store
+end
+
+function M:seriesBookCaches()
+    local books = {}
+    if self.listSeriesScanBooks then
+        books = self:listSeriesScanBooks() or {}
+    end
+    if #books == 0 then
+        local file = self.ui and self.ui.document and self.ui.document.file
+        if file then
+            local index = tonumber(self.book_data and self.book_data.series_index) or 1
+            table.insert(books, { index = index, path = file, title = self.book_data and self.book_data.title })
+        end
+    end
+    table.sort(books, function(a, b) return (tonumber(a.index) or 0) < (tonumber(b.index) or 0) end)
+    return books
+end
+
+local function book_is_fully_readable(book_index, ctx)
+    ctx = ctx or {}
+    if ctx.full_book then return true end
+    local current = tonumber(ctx.book_index)
+    local index = tonumber(book_index)
+    return index and current and index < current
+end
+
+-- Keep previous volumes complete, but never import unread current-book data.
+function M:cacheSliceForSeriesGraph(cache, book_index, ctx, graph, store)
+    cache = cache or {}
+    ctx = ctx or {}
+    store = store or self:getSeriesGraphStore()
+    local previous = book_is_fully_readable(book_index, ctx)
+    local current_chapter = tonumber(ctx.chapter_index) or 1
+    local characters = {}
+    for _, character in ipairs(cache.characters or {}) do
+        if previous then
+            table.insert(characters, character)
+        else
+            local gate = character.visible_from
+            if type(gate) == "table" then
+                local check = {
+                    book_index = tonumber(gate.book_index) or tonumber(book_index),
+                    chapter_index = gate.chapter_index,
+                    page_hint = gate.page_hint or gate.page,
+                    page = gate.page,
+                }
+                if store:isGateVisible(check, ctx) then
+                    table.insert(characters, character)
+                end
+            elseif graph and store.findPersonForCharacter and store:findPersonForCharacter(graph, character) then
+                -- Ungated current-book sheets stay only if the reader already knows the person.
+                table.insert(characters, character)
+            end
+        end
+    end
+
+    local narratives = {}
+    for key, narrative in pairs(cache.chapter_narratives or {}) do
+        if type(narrative) == "table" then
+            local chapter = tonumber(narrative.chapter_index)
+            if previous or not chapter or chapter <= current_chapter then
+                narratives[key] = narrative
+            end
+        end
+    end
+
+    local relations = {}
+    for key, rels in pairs(cache.chapter_relations or {}) do
+        local chapter = tonumber(tostring(key):match(":(%d+)$"))
+        if previous or not chapter or chapter <= current_chapter then
+            relations[key] = rels
+        end
+    end
+
+    local timeline = {}
+    for _, ev in ipairs(cache.timeline or {}) do
+        local chapter = tonumber(ev and ev.chapter_index)
+        if previous or not chapter or chapter <= current_chapter then
+            table.insert(timeline, ev)
+        end
+    end
+
+    return {
+        characters = characters,
+        chapter_narratives = narratives,
+        chapter_relations = relations,
+        timeline = timeline,
+    }
+end
+
+function M:rebuildSeriesGraphFromCaches()
+    local graph, ctx, store = self:loadOrCreateSeriesGraph()
+    if not self.cache_manager then
+        self.cache_manager = require(plugin_path .. "xray_cachemanager"):new()
+    end
+    local books = self:seriesBookCaches()
+    for _, book in ipairs(books) do
+        local cache = book.path and self.cache_manager:loadCache(book.path) or nil
+        if type(cache) == "table" then
+            if RichFields.restoreNarrativeMoments then
+                RichFields.restoreNarrativeMoments(cache)
+            end
+            local slice = self:cacheSliceForSeriesGraph(cache, book.index, ctx, graph, store)
+            if store.splitStolenPrimaryAliases then
+                store:splitStolenPrimaryAliases(graph, slice.characters or {})
+            end
+            store:feedFromBook(graph, { characters = slice.characters or {} }, {
+                slug = ctx.slug,
+                series_name = ctx.series_name,
+                book_index = book.index,
+            })
+            if store.sanitizePersonAliases then
+                store:sanitizePersonAliases(graph)
+            end
+            if store.feedChapterNarratives then
+                store:feedChapterNarratives(graph, slice, { book_index = book.index })
+            end
+            for _, relations in pairs(slice.chapter_relations or {}) do
+                if type(relations) == "table" then
+                    store:mergeAnalyzedRelations(graph, { relations = relations }, {
+                        book_index = book.index,
+                        full_book = book_is_fully_readable(book.index, ctx),
+                        chapter_index = ctx.chapter_index,
+                        page = ctx.page,
+                    })
+                end
+            end
+            if store.harvestCacheKinship then
+                local harvested = store:harvestCacheKinship(graph, slice.characters or {}, {
+                    book_index = book.index,
+                    chapter_index = ctx.chapter_index,
+                    page = ctx.page,
+                    full_book = book_is_fully_readable(book.index, ctx),
+                })
+                if #harvested > 0 then
+                    store:mergeAnalyzedRelations(graph, { relations = harvested }, {
+                        book_index = book.index,
+                        full_book = book_is_fully_readable(book.index, ctx),
+                        chapter_index = ctx.chapter_index,
+                        page = ctx.page,
+                    })
+                end
+                if store.repairContradictedParents then
+                    store:repairContradictedParents(graph, slice.characters or {}, {
+                        book_index = book.index,
+                        chapter_index = ctx.chapter_index,
+                        page = ctx.page,
+                        full_book = book_is_fully_readable(book.index, ctx),
+                    })
+                end
+                if store.splitMergedGenerations then
+                    store:splitMergedGenerations(graph)
+                end
+                if store.harvestCacheKinship then
+                    local again = store:harvestCacheKinship(graph, slice.characters or {}, {
+                        book_index = book.index,
+                        chapter_index = ctx.chapter_index,
+                        page = ctx.page,
+                        full_book = book_is_fully_readable(book.index, ctx),
+                    })
+                    if #again > 0 then
+                        store:mergeAnalyzedRelations(graph, { relations = again }, {
+                            book_index = book.index,
+                            full_book = book_is_fully_readable(book.index, ctx),
+                            chapter_index = ctx.chapter_index,
+                            page = ctx.page,
+                        })
+                    end
+                end
+                if store.splitMergedGenerations then
+                    store:splitMergedGenerations(graph)
+                end
+                if store.cleanupImpossibleKinship then
+                    store:cleanupImpossibleKinship(graph)
+                end
+            end
+        elseif self.log then
+            self:log("XRayPlugin: Series graph rebuild skipped unreadable cache for book " .. tostring(book.index))
+        end
+    end
+    if store.sanitizePersonAliases then
+        store:sanitizePersonAliases(graph)
+    end
+    if store.cleanupImpossibleKinship then
+        store:cleanupImpossibleKinship(graph)
+    end
+    if store.repairRelationBookGates then
+        store:repairRelationBookGates(graph)
+    end
+    graph.built_book = ctx.book_index
+    graph.built_chapter = ctx.chapter_index
+    store:save(ctx.slug, graph)
+    self._series_graph = graph
+    self._series_graph_ctx = ctx
+    if self.noteSeriesGraphView then self:noteSeriesGraphView(ctx) end
+    return graph, ctx, store
+end
+
+function M:refreshCompanionRelationsOnChapterChange(pageno)
+    local ctx = self.getSeriesGraphContext and self:getSeriesGraphContext() or {}
+    local chapter = tonumber(ctx.chapter_index)
+        or (self.getCurrentChapterIndex and tonumber(self:getCurrentChapterIndex(pageno)))
+        or 1
+    local book = tonumber(ctx.book_index) or 1
+    if self._relation_refresh_book == book and self._relation_refresh_chapter == chapter then
+        return false
+    end
+    self._relation_refresh_book = book
+    self._relation_refresh_chapter = chapter
+    -- Rebuilding every series cache here blocks the reader before the book is shown.
+    if self.companionGraphIsStale and not self:companionGraphIsStale() then
+        return false
+    end
+    local gen = (self._relation_refresh_gen or 0) + 1
+    self._relation_refresh_gen = gen
+    UIManager:scheduleIn(1, function()
+        if self.destroyed or self._relation_refresh_gen ~= gen then return end
+        if self.rebuildSeriesGraphFromCaches then
+            pcall(function() self:rebuildSeriesGraphFromCaches() end)
+        elseif self.syncSeriesGraphFromBook then
+            pcall(function() self:syncSeriesGraphFromBook() end)
+        end
+    end)
+    return true
 end
 
 function M:resolvedCharacterForGraph(character)
@@ -102,6 +395,7 @@ function M:resolvedCharacterForGraph(character)
         states = character.states,
         graph_id = character.graph_id,
     }
+    RichFields.copyPersonRichFields(copy, character)
     if self.resolveEntityState then
         local role, status, desc = self:resolveEntityState(character)
         copy.role = role or copy.role
@@ -119,6 +413,19 @@ function M:resolvedCharacterForGraph(character)
 end
 
 function M:syncSeriesGraphFromBook()
+    if self:seriesGraphIsReusable() then
+        local graph, ctx, store = self:loadOrCreateSeriesGraph()
+        if self.noteSeriesGraphView then self:noteSeriesGraphView(ctx) end
+        return graph, ctx, store
+    end
+    if self.rebuildSeriesGraphFromCaches and not self._rebuilding_series_graph then
+        self._rebuilding_series_graph = true
+        pcall(function() self:rebuildSeriesGraphFromCaches() end)
+        self._rebuilding_series_graph = false
+        if self._series_graph then
+            return self:loadOrCreateSeriesGraph()
+        end
+    end
     local graph, ctx, store = self:loadOrCreateSeriesGraph()
     local book_data = self.book_data or { characters = self.characters }
     if self.characters and (not book_data.characters or #book_data.characters == 0) then
@@ -137,14 +444,110 @@ function M:syncSeriesGraphFromBook()
     end
 
     store:feedFromBook(graph, feed, ctx)
+    if store.feedChapterNarratives then
+        store:feedChapterNarratives(graph, book_data, ctx)
+    end
+    if store.harvestCacheKinship then
+        local harvested = store:harvestCacheKinship(graph, feed.characters, ctx)
+        if #harvested > 0 then
+            store:mergeAnalyzedRelations(graph, { relations = harvested }, ctx)
+        end
+        if store.repairContradictedParents then
+            store:repairContradictedParents(graph, feed.characters, ctx)
+        end
+    end
+    graph.built_book = ctx.book_index
+    graph.built_chapter = ctx.chapter_index
     store:save(ctx.slug, graph)
     self._series_graph = graph
     self._series_graph_ctx = ctx
+    if self.noteSeriesGraphView then self:noteSeriesGraphView(ctx) end
     return graph, ctx, store
 end
 
+-- Merge FAM/ASSO links extracted from one chapter_delta payload.
+-- People must already be in the graph (or fed here); unknown names are skipped.
+function M:mergeChapterDeltaRelations(delta, opts)
+    opts = opts or {}
+    local store = self:getSeriesGraphStore()
+    local relations = store:relationsFromChapterDelta(delta)
+    if #relations == 0 then
+        relations = {}
+    end
+
+    local graph, ctx
+    if self.loadOrCreateSeriesGraph then
+        graph, ctx = self:loadOrCreateSeriesGraph()
+    else
+        ctx = opts.ctx or {}
+        graph = store:load(ctx.slug) or store:emptyGraph(ctx.slug, ctx.series_name)
+    end
+    ctx = ctx or {}
+
+    local book_index = tonumber(opts.book_index) or tonumber(ctx.book_index)
+    local chapter_index = tonumber(opts.chapter_index) or tonumber(ctx.chapter_index)
+    local feed_ctx = {
+        slug = ctx.slug,
+        series_name = ctx.series_name,
+        book_index = book_index,
+        chapter_index = chapter_index,
+        page = opts.page_hint or ctx.page,
+    }
+    local characters = opts.characters or self.characters
+    if type(characters) == "table" then
+        store:feedFromBook(graph, { characters = characters }, feed_ctx)
+    end
+
+    local gate = {
+        book_index = book_index,
+        chapter_index = chapter_index,
+        page_hint = opts.page_hint,
+    }
+    local stamped = store:stampChapterRelationGates(relations, gate)
+    local merge_ctx = {
+        slug = ctx.slug,
+        series_name = ctx.series_name,
+        book_index = book_index,
+        chapter_index = chapter_index,
+        page = opts.page_hint or ctx.page,
+        require_visible = true,
+        full_book = false,
+    }
+    local stats = store:mergeAnalyzedRelations(graph, { relations = stamped }, merge_ctx)
+    if store.harvestCacheKinship then
+        local harvested = store:harvestCacheKinship(graph, characters or {}, merge_ctx)
+        if #harvested > 0 then
+            local extra = store:mergeAnalyzedRelations(graph, { relations = harvested }, merge_ctx)
+            stats.added = (stats.added or 0) + (extra.added or 0)
+        end
+    end
+    store:save(ctx.slug, graph)
+    self._series_graph = graph
+    self._series_graph_ctx = ctx
+    local cache = opts.cache or self.book_data
+    if type(cache) == "table" and #stamped > 0 then
+        cache.chapter_relations = cache.chapter_relations or {}
+        local key = tostring(book_index or 0) .. ":" .. tostring(chapter_index or 0)
+        cache.chapter_relations[key] = stamped
+        local path = opts.path or opts.book_path
+        if path then
+            if self.saveSeriesScanCache then
+                pcall(function() self:saveSeriesScanCache(path, cache) end)
+            elseif self.cache_manager and self.cache_manager.saveCache then
+                pcall(function() self.cache_manager:saveCache(path, cache) end)
+            end
+        end
+    end
+    if self.log and stats and (stats.added or 0) > 0 then
+        self:log(string.format(
+            "XRayPlugin: Merged %d chapter relation(s) at book %s chapter %s.",
+            stats.added, tostring(book_index), tostring(chapter_index)))
+    end
+    return stats
+end
+
 function M:ensureSeriesGraphPerson(character)
-    local graph, ctx, store = self:syncSeriesGraphFromBook()
+    local graph, ctx, store = self:loadSeriesGraphForView()
     local resolved = self:resolvedCharacterForGraph(character)
     local person = store:findPersonForCharacter(graph, resolved or character)
     if not person and resolved then
@@ -186,46 +589,72 @@ function M:addCharacterGraphButtons(action_btns, character, opts)
             end)
         end,
     })
-    table.insert(action_btns, {
-        text = t(self, "graph_analyze", "Analyze relationships"),
-        callback = function()
-            if self.active_details_dialog then
-                UIManager:close(self.active_details_dialog)
-                self.active_details_dialog = nil
-            end
-            UIManager:nextTick(function()
-                if self.confirmGraphAnalyze then
-                    self:confirmGraphAnalyze(character, opts)
-                end
-            end)
-        end,
-    })
-    table.insert(action_btns, {
-        text = t(self, "graph_character_map", "Character map"),
-        callback = function()
-            if self.active_details_dialog then
-                UIManager:close(self.active_details_dialog)
-                self.active_details_dialog = nil
-            end
-            UIManager:nextTick(function()
-                self:exportAndOpenCharacterMap()
-            end)
-        end,
-    })
 end
 
-local function role_label(self, row)
-    if row.kind == "asso" then
-        if row.outgoing then
-            return (t(self, "graph_asso_out", "%s of")):format(row.role)
-        end
-        return (t(self, "graph_asso_in", "linked as %s")):format(row.role)
+local function person_sex(person)
+    local raw = tostring(person and (person.sex or person.gender) or ""):lower()
+    if raw == "m" or raw == "male" or raw == "homme" or raw:find("masc", 1, true) then
+        return "m"
     end
-    if row.role == "spouse" then return t(self, "graph_role_spouse", "Spouse") end
-    if row.role == "parent" then return t(self, "graph_role_parent", "Parent") end
-    if row.role == "child" then return t(self, "graph_role_child", "Child") end
-    if row.role == "sibling" then return t(self, "graph_role_sibling", "Sibling") end
-    return row.role or "?"
+    if raw == "f" or raw == "female" or raw == "femme" or raw:find("fém", 1, true) or raw:find("fem", 1, true) then
+        return "f"
+    end
+    return nil
+end
+
+local function gendered_role(self, person, male_key, male_fallback, female_key, female_fallback, neutral_key, neutral_fallback)
+    local sex = person_sex(person)
+    if sex == "m" then return t(self, male_key, male_fallback) end
+    if sex == "f" then return t(self, female_key, female_fallback) end
+    return t(self, neutral_key, neutral_fallback)
+end
+
+local function lower_role(role)
+    role = tostring(role or "")
+    if role == "" then return "?" end
+    local first = role:sub(1, 1)
+    if first:match("%a") then
+        return first:lower() .. role:sub(2)
+    end
+    return role
+end
+
+function M.relationSentence(self, person, other, row)
+    local person_name = person and person.name or "?"
+    local other_name = other and other.name or (row and row.other_id) or "?"
+    local sentence = t(self, "graph_rel_sentence", "%s is %s of %s")
+    if row and row.kind == "asso" then
+        local role = lower_role(row.role)
+        if row.outgoing then
+            return sentence:format(person_name, role, other_name)
+        end
+        return sentence:format(other_name, role, person_name)
+    end
+    local role
+    if row and row.role == "spouse" then
+        role = gendered_role(self, person, "graph_role_spouse_m", "husband", "graph_role_spouse_f", "wife", "graph_role_spouse_n", "spouse")
+    elseif row and row.role == "parent" then
+        -- The other person is the parent, so the sheet character is the child.
+        role = gendered_role(self, person, "graph_role_child_m", "son", "graph_role_child_f", "daughter", "graph_role_child_n", "child")
+    elseif row and row.role == "child" then
+        role = gendered_role(self, person, "graph_role_parent_m", "father", "graph_role_parent_f", "mother", "graph_role_parent_n", "parent")
+    elseif row and row.role == "sibling" then
+        role = gendered_role(self, person, "graph_role_sibling_m", "brother", "graph_role_sibling_f", "sister", "graph_role_sibling_n", "sibling")
+    elseif row and row.role == "grandparent" then
+        -- The other person is the grandparent, so the sheet character is the grandchild.
+        role = gendered_role(self, person, "graph_role_grandchild_m", "grandson", "graph_role_grandchild_f", "granddaughter", "graph_role_grandchild_n", "grandchild")
+    elseif row and row.role == "grandchild" then
+        role = gendered_role(self, person, "graph_role_grandparent_m", "grandfather", "graph_role_grandparent_f", "grandmother", "graph_role_grandparent_n", "grandparent")
+    elseif row and row.role == "uncle" then
+        role = gendered_role(self, person, "graph_role_niece_m", "nephew", "graph_role_niece_f", "niece", "graph_role_niece_n", "niece or nephew")
+    elseif row and row.role == "niece" then
+        role = gendered_role(self, other, "graph_role_uncle_m", "uncle", "graph_role_uncle_f", "aunt", "graph_role_uncle_n", "uncle or aunt")
+    elseif row and row.role == "cousin" then
+        role = gendered_role(self, person, "graph_role_cousin_m", "cousin", "graph_role_cousin_f", "cousin", "graph_role_cousin_n", "cousin")
+    else
+        role = lower_role(row and row.role)
+    end
+    return sentence:format(person_name, role, other_name)
 end
 
 function M:showCharacterRelationships(character, opts)
@@ -239,53 +668,19 @@ function M:showCharacterRelationships(character, opts)
     local Menu = require("ui/widget/menu")
     local items = {}
     local header = (t(self, "graph_sheet_header", "%s — %s")):format(person.name or "?", ctx.series_name or "")
-    table.insert(items, {
-        text = t(self, "graph_add_relation", "Add relationship…"),
-        callback = function()
-            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
-            self.active_graph_menu = nil
-            self:showAddRelationshipDialog(character, person, graph, ctx, store, opts)
-        end,
-    })
-    table.insert(items, {
-        text = t(self, "graph_analyze", "Analyze relationships"),
-        callback = function()
-            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
-            self.active_graph_menu = nil
-            if self.confirmGraphAnalyze then
-                self:confirmGraphAnalyze(character, opts)
-            end
-        end,
-    })
-    table.insert(items, {
-        text = t(self, "graph_export_map", "Export / open character map"),
-        callback = function()
-            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
-            self.active_graph_menu = nil
-            self:exportAndOpenCharacterMap()
-        end,
-    })
-    table.insert(items, {
-        text = t(self, "graph_import_map", "Import character map / GEDCOM"),
-        callback = function()
-            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
-            self.active_graph_menu = nil
-            self:importCharacterMapGedcom()
-        end,
-    })
 
     if #rels == 0 then
         table.insert(items, {
             text = t(self, "graph_no_relations", "No relationships recorded at this point."),
             enabled = false,
+            separator = true,
         })
     else
         for _, row in ipairs(rels) do
             local other = graph.people[row.other_id]
             local other_name = other and other.name or row.other_id
-            local label = role_label(self, row) .. ": " .. other_name
             table.insert(items, {
-                text = label,
+                text = M.relationSentence(self, person, other, row),
                 callback = function()
                     local target_char = self:findBookCharacterForPerson(other)
                     if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
@@ -310,7 +705,35 @@ function M:showCharacterRelationships(character, opts)
                 end,
             })
         end
+        items[#items].separator = true
     end
+
+    table.insert(items, {
+        text = t(self, "graph_add_relation", "Add relationship…"),
+        callback = function()
+            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
+            self.active_graph_menu = nil
+            self:showAddRelationshipDialog(character, person, graph, ctx, store, opts)
+        end,
+    })
+    table.insert(items, {
+        text = t(self, "graph_analyze", "Catch up missing relationships"),
+        callback = function()
+            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
+            self.active_graph_menu = nil
+            if self.confirmGraphAnalyze then
+                self:confirmGraphAnalyze(character, opts)
+            end
+        end,
+    })
+    table.insert(items, {
+        text = t(self, "graph_export_map", "See full chronological tree"),
+        callback = function()
+            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
+            self.active_graph_menu = nil
+            self:exportAndOpenCharacterMap()
+        end,
+    })
 
     self.active_graph_menu = Menu:new{
         title = header,
@@ -420,6 +843,15 @@ function M:showRelationshipTypeDialog(character, person, other, graph, ctx, stor
                 end,
             }},
             {{
+                text = t(self, "graph_determine_ai", "Determine the link with AI"),
+                callback = function()
+                    UIManager:close(dialog)
+                    if self.determineRelationWithAI then
+                        self:determineRelationWithAI(character, person, other, opts)
+                    end
+                end,
+            }},
+            {{
                 text = t(self, "cancel", "Cancel"),
                 callback = function()
                     UIManager:close(dialog)
@@ -506,6 +938,9 @@ function M:sharePathHint(path)
 end
 
 function M:exportSeriesGedcom()
+    if self.rebuildSeriesGraphFromCaches then
+        pcall(function() self:rebuildSeriesGraphFromCaches() end)
+    end
     local graph, ctx, store = self:syncSeriesGraphFromBook()
     local snap = store:snapshotAt(graph, ctx)
     local path = store:getExportPath(ctx.slug)
@@ -522,6 +957,14 @@ function M:exportSeriesGedcom()
     if not ok then
         return nil, err or "write failed"
     end
+    local sidecar_path = RichFields.sidecarPathForGedcom(path)
+    if sidecar_path then
+        if self.collectCompanionPlaces then
+            ctx.places = self:collectCompanionPlaces(ctx)
+        end
+        RichFields.writeSidecar(sidecar_path, RichFields.buildSidecar(snap, ctx))
+        self:sharePathHint(sidecar_path)
+    end
     local shared = self:sharePathHint(path)
     return path, nil, shared, ctx
 end
@@ -535,8 +978,16 @@ function M:canOpenCharacterMapSite()
 end
 
 function M:exportAndOpenCharacterMap()
-    local path, err, shared = self:exportSeriesGedcom()
-    if not path then
+    local zip_path, err, ctx
+    if self.exportCompanionZip then
+        zip_path, err, ctx = self:exportCompanionZip()
+    else
+        local ged_path, ged_err, shared
+        ged_path, ged_err, shared, ctx = self:exportSeriesGedcom()
+        zip_path, err = ged_path, ged_err
+        if shared then zip_path = shared end
+    end
+    if not zip_path then
         UIManager:show(InfoMessage:new{
             text = (t(self, "graph_export_failed", "Could not export the GEDCOM file: %s")):format(tostring(err)),
             timeout = 4,
@@ -544,32 +995,51 @@ function M:exportAndOpenCharacterMap()
         return
     end
 
-    local display_path = shared or path
     local can_open, Device = self:canOpenCharacterMapSite()
-    local site = SeriesGraph.SITE_URL
+    local live_url = self.companionLiveUrl and self:companionLiveUrl() or nil
+    local site = live_url or (self.companionPublicUrl and self:companionPublicUrl(ctx)) or SeriesGraph.SITE_URL
+    if live_url and self.syncCompanionNow then
+        pcall(function() self:syncCompanionNow({ force = true }) end)
+    end
+
     local instructions
-    if can_open then
-        instructions = t(self, "graph_open_instructions",
-            "A GEDCOM snapshot of the series at your current reading position was saved to:\n%s\n\nThe character-map website cannot load a file from this e-reader automatically. After the site opens, use the file picker and choose that .ged file.")
-        instructions = instructions:format(display_path)
+    if can_open and live_url then
+        instructions = t(self, "companion_open_live",
+            "Open the live companion on this device, or on a phone/computer with the same token URL.\n\nZip saved to:\n%s")
+        instructions = instructions:format(zip_path)
+    elseif can_open then
+        instructions = t(self, "companion_open_zip",
+            "A companion zip was saved to:\n%s\n\nOpen the site, then choose that zip or the KOReader series folder. The timeline will open at your current chapter.")
+        instructions = instructions:format(zip_path)
     else
-        instructions = t(self, "graph_share_instructions",
-            "A GEDCOM snapshot of the series at your current reading position was saved to:\n%s\n\nThis device cannot open a browser from KOReader. Copy the file to a phone or computer, open:\n%s\nand load the .ged with the file picker.")
-        instructions = instructions:format(display_path, site)
+        instructions = t(self, "companion_share_zip",
+            "This device cannot open a browser from KOReader.\n\nCopy this zip to a phone or computer:\n%s\n\nThen open:\n%s\nand load the zip.")
+        instructions = instructions:format(zip_path, site)
     end
 
     local dialog
     local buttons = {}
     if can_open then
         table.insert(buttons, {{
-            text = t(self, "graph_open_site", "Open character map site"),
+            text = live_url
+                and t(self, "companion_open_live_btn", "Open live companion")
+                or t(self, "graph_open_site", "Open character map site"),
             callback = function()
                 UIManager:close(dialog)
                 pcall(function() Device:openLink(site) end)
-                UIManager:show(InfoMessage:new{ text = instructions, timeout = 8 })
             end,
         }})
     end
+    table.insert(buttons, {{
+        text = t(self, "companion_export_zip", "Export companion zip"),
+        callback = function()
+            UIManager:close(dialog)
+            UIManager:show(InfoMessage:new{
+                text = (t(self, "companion_zip_saved", "Companion zip saved to:\n%s")):format(zip_path),
+                timeout = 5,
+            })
+        end,
+    }})
     table.insert(buttons, {{
         text = t(self, "close", "Close"),
         callback = function() UIManager:close(dialog) end,
@@ -588,7 +1058,6 @@ function M:gedcomSearchPaths()
     local slug = select(1, self:resolveSeriesGraphIdentity())
     local paths = {
         settings .. "/xray/series",
-        settings .. "/xray/series/ged",
         settings .. "/xray",
         "/sdcard/Download",
         "/sdcard/downloads",
@@ -611,15 +1080,6 @@ function M:findDefaultGedcomFile()
                 end
             end
             listed:close()
-        end
-        local nested = io.popen and io.popen('ls -1 "' .. dir .. '/le-roi-de-fer" 2>/dev/null')
-        if nested then
-            for name in nested:lines() do
-                if tostring(name):lower():match("%.ged$") then
-                    table.insert(preferred, dir .. "/le-roi-de-fer/" .. name)
-                end
-            end
-            nested:close()
         end
     end
     table.sort(preferred, function(a, b)
@@ -717,12 +1177,8 @@ function M:importGedcomFile(path, opts)
 end
 
 function M:finishGedcomImport(path)
-    local book_index = 1
-    local lower = tostring(path or ""):lower()
-    if not (lower:find("le-roi-de-fer", 1, true) or lower:find("roi de fer", 1, true) or lower:find("roi_de_fer", 1, true)) then
-        local _, _, current_index = self:resolveSeriesGraphIdentity()
-        book_index = tonumber(current_index) or 1
-    end
+    local _, _, current_index = self:resolveSeriesGraphIdentity()
+    local book_index = tonumber(current_index) or 1
     local stats, err = self:importGedcomFile(path, { book_index = book_index })
     if not stats then
         UIManager:show(InfoMessage:new{

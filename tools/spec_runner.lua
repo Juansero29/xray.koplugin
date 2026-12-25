@@ -196,6 +196,9 @@ local specs = {
     "spec/xray_series_graph_spec.lua",
     "spec/xray_graph_analyze_spec.lua",
     "spec/xray_series_scan_spec.lua",
+    "spec/xray_menu_builder_spec.lua",
+    "spec/xray_rich_fields_spec.lua",
+    "spec/xray_companion_spec.lua",
     "spec/xray_book_picker_spec.lua",
     "spec/xray_units_spec.lua",
     "spec/xray_crypto_spec.lua",
@@ -221,6 +224,7 @@ local specs = {
     "spec/xray_log_viewer_spec.lua",
     "spec/xray_temporal_gates_spec.lua",
     "spec/xray_architecture_contract_spec.lua",
+    "spec/xray_graph_ui_spec.lua",
 }
 
 if arg and arg[1] then

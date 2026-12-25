@@ -15,6 +15,7 @@ local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local SeriesManager = require(plugin_path .. "xray_seriesmanager")
 local SeriesGraph = require(plugin_path .. "xray_series_graph")
 local Gedcom = require(plugin_path .. "xray_gedcom")
+local RichFields = require(plugin_path .. "xray_rich_fields")
 local utils = require(plugin_path .. "xray_utils")
 
 local M = {}
@@ -24,6 +25,12 @@ local REQUEST_TIMEOUT = 300
 local PACING_SECONDS = 3
 local MIN_CHAPTER_CHARS = 100
 local MAX_CHAPTER_CHARS = 50000
+-- KOReader Notification defaults to 2s, which is too short to read scan progress.
+local CHAPTER_TOAST_TIMEOUT = 8
+local SCAN_MESSAGE_TIMEOUT = 8
+
+M.CHAPTER_TOAST_TIMEOUT = CHAPTER_TOAST_TIMEOUT
+M.SCAN_MESSAGE_TIMEOUT = SCAN_MESSAGE_TIMEOUT
 
 local function t(self, key, fallback)
     if self.loc and self.loc.t then
@@ -34,13 +41,15 @@ local function t(self, key, fallback)
 end
 
 local function notify(text, timeout)
-    UIManager:show(InfoMessage:new{ text = text, timeout = timeout or 4 })
+    UIManager:show(InfoMessage:new{ text = text, timeout = timeout or SCAN_MESSAGE_TIMEOUT })
 end
 
-local function discreet(text)
+local function discreet(text, timeout)
     local ok, Notification = pcall(require, "ui/widget/notification")
     if ok and Notification then
-        UIManager:show(Notification:new{ text = text, timeout = 2 })
+        UIManager:show(Notification:new{ text = text, timeout = timeout or CHAPTER_TOAST_TIMEOUT })
+    else
+        notify(text, timeout or CHAPTER_TOAST_TIMEOUT)
     end
 end
 
@@ -87,6 +96,45 @@ local function chapter_id(chapter)
         .. "_" .. tostring(chapter.page or chapter.toc_index or 0)
 end
 
+local function is_foreign_timeline_chapter(title, ev)
+    if type(title) ~= "string" then return true end
+    if title:find("^%[Book ") or title:find("^%[Livre ") then return true end
+    if ev and ev.source == "series_prior" then return true end
+    return false
+end
+
+-- Reader last_fetch_page uses the open book's pagination. A background CRE
+-- TOC often reports a much smaller page scale, which would otherwise make
+-- every later-book chapter look already fetched.
+local function timeline_page_for_chapter(cache, title)
+    if type(cache) ~= "table" or type(title) ~= "string" then return nil end
+    local want = norm_title(title)
+    local found
+    for _, ev in ipairs(cache.timeline or {}) do
+        local ev_title = ev and ev.chapter
+        local page = ev and tonumber(ev.page)
+        if type(ev_title) == "string" and page and page > 0
+            and not is_foreign_timeline_chapter(ev_title, ev)
+            and norm_title(ev_title) == want then
+            if not found or page < found then found = page end
+        end
+    end
+    return found
+end
+
+local function cache_has_timeline_after(cache, last_page)
+    last_page = tonumber(last_page)
+    if not last_page then return false end
+    for _, ev in ipairs((cache and cache.timeline) or {}) do
+        local title = ev and ev.chapter
+        local page = ev and tonumber(ev.page)
+        if page and page > last_page and not is_foreign_timeline_chapter(title, ev) then
+            return true
+        end
+    end
+    return false
+end
+
 local function same_book_path(a, b)
     if not a or not b then return false end
     if a == b then return true end
@@ -106,11 +154,8 @@ end
 function M:loadSeriesScanJob(slug)
     local path = self:getSeriesScanJobPath(slug)
     if not path then return nil end
-    local f = io.open(path, "r")
-    if not f then return nil end
-    f:close()
-    local ok, data = pcall(dofile, path)
-    if ok and type(data) == "table" then return data end
+    local data = utils.loadLuaTableFile and utils.loadLuaTableFile(path) or nil
+    if type(data) == "table" then return data end
     return nil
 end
 
@@ -122,6 +167,7 @@ local function slim_job(job)
             title = book.title,
             path = book.path,
             start_index = book.start_index,
+            end_index = book.end_index,
         }
     end
     return {
@@ -136,6 +182,8 @@ local function slim_job(job)
         paused = job.paused,
         running = job.running,
         pause_reason = job.pause_reason,
+        enrich = job.enrich ~= false,
+        then_analyze = job.then_analyze == true,
         updated_at = os.time(),
     }
 end
@@ -146,6 +194,14 @@ function M:saveSeriesScanJob(job)
     if not path then return false end
     if SeriesManager.ensureDirectory then
         SeriesManager:ensureDirectory(path)
+    end
+    if (not job.books or #job.books == 0) then
+        local existing = self:loadSeriesScanJob(job.slug)
+        if existing and existing.books and #existing.books > 0 then
+            job.books = existing.books
+            job.book_i = job.book_i or existing.book_i
+            job.chapter_i = job.chapter_i or existing.chapter_i
+        end
     end
     job = slim_job(job)
     local chunks = { "-- X-Ray series scan job\nreturn " }
@@ -165,7 +221,7 @@ function M:saveSeriesScanJob(job)
                     table.insert(chunks, child)
                     if type(k) == "number" then
                         table.insert(chunks, "[" .. tostring(k) .. "]")
-                    elseif type(k) == "string" and k:match("^[%a_][%w_]*$") then
+                    elseif type(k) == "string" and utils.isSafeLuaKey(k) then
                         table.insert(chunks, k)
                     else
                         table.insert(chunks, "[" .. string.format("%q", tostring(k)) .. "]")
@@ -209,7 +265,7 @@ end
 function M:getSeriesScanProgressText()
     local job = self._series_scan_job or (self._series_scan_slug and self:loadSeriesScanJob(self._series_scan_slug))
     if not job then
-        return t(self, "series_scan_menu", "Scan series books")
+        return t(self, "series_scan_menu", "Scan the other books of the series")
     end
     if job.paused then
         return t(self, "series_scan_paused_menu", "Series scan paused")
@@ -218,7 +274,7 @@ function M:getSeriesScanProgressText()
     local ch = job.chapter_i or 0
     local total = job.chapter_total or 0
     local idx = book and book.index or "?"
-    local fmt = t(self, "series_scan_progress", "Series scan: tome %s, chapter %s/%s")
+    local fmt = t(self, "series_scan_progress", "X-Ray - Series scan: tome %s, chapter %s/%s")
     return fmt:format(tostring(idx), tostring(ch), tostring(total))
 end
 
@@ -272,7 +328,7 @@ function M:fillSeriesScanChapterPages(chapters, cache)
     for _, ev in ipairs((cache and cache.timeline) or {}) do
         local title = ev and ev.chapter
         local page = ev and tonumber(ev.page)
-        if type(title) == "string" and page and not title:find("^%[Book ") then
+        if type(title) == "string" and page and page > 0 and not is_foreign_timeline_chapter(title, ev) then
             local key = norm_title(title)
             if not pages[key] or page < pages[key] then
                 pages[key] = page
@@ -280,9 +336,15 @@ function M:fillSeriesScanChapterPages(chapters, cache)
         end
     end
     for _, ch in ipairs(chapters or {}) do
-        local page = tonumber(ch.page)
-        if not page or page <= 0 then
-            ch.page = pages[norm_title(ch.title or "")]
+        local timeline_page = pages[norm_title(ch.title or "")]
+        if timeline_page then
+            -- Prefer this book's cached reader pages over background TOC pages.
+            ch.page = timeline_page
+        else
+            local page = tonumber(ch.page)
+            if not page or page <= 0 then
+                ch.page = timeline_page
+            end
         end
     end
     for i, ch in ipairs(chapters or {}) do
@@ -294,9 +356,18 @@ function M:fillSeriesScanChapterPages(chapters, cache)
     return chapters
 end
 
+function M:isSeriesScanChapterEnriched(chapter, cache)
+    return not RichFields.chapterNeedsEnrichment(chapter, cache)
+end
+
 function M:isSeriesScanChapterComplete(chapter, cache, opts)
     if not chapter or type(cache) ~= "table" then return false end
     opts = opts or {}
+    -- Enrich mode re-reads chapters fetched by older code so relations and
+    -- website fields can be merged without wiping the existing cache.
+    if opts.enrich then
+        return self:isSeriesScanChapterEnriched(chapter, cache)
+    end
     local title = chapter.title or ""
     local cid = chapter_id(chapter)
     local fetched = cache.chapters_fetched
@@ -320,6 +391,14 @@ function M:isSeriesScanChapterComplete(chapter, cache, opts)
     end
 
     local last_page = tonumber(cache.last_fetch_page)
+    local timeline_page = timeline_page_for_chapter(cache, title)
+    if timeline_page then
+        return last_page ~= nil and timeline_page <= last_page
+    end
+    -- If this cache still has later reader pages, TOC pagination is untrusted.
+    if cache_has_timeline_after(cache, last_page) then
+        return false
+    end
     local ch_page = tonumber(chapter.page)
     if last_page and ch_page and ch_page > 0 and ch_page <= last_page then
         return true
@@ -327,9 +406,18 @@ function M:isSeriesScanChapterComplete(chapter, cache, opts)
     return false
 end
 
-function M:defaultSeriesScanStart(book, chapters, cache, graph)
+function M:defaultSeriesScanStart(book, chapters, cache, graph, opts)
     chapters = chapters or {}
     cache = cache or {}
+    opts = opts or {}
+    if opts.enrich then
+        for _, ch in ipairs(chapters) do
+            if not self:isSeriesScanChapterComplete(ch, cache, { enrich = true }) then
+                return ch.scan_index
+            end
+        end
+        return (#chapters > 0) and 1 or 1
+    end
     local coverage = self:gedcomCoverageForBook(graph, book and book.index)
     if coverage and coverage > 0 then
         for _, ch in ipairs(chapters) do
@@ -350,6 +438,9 @@ function M:defaultSeriesScanStart(book, chapters, cache, graph)
 end
 
 function M:listSeriesScanBooks()
+    if self._series_scan_books then
+        return self._series_scan_books, self._series_scan_books_info
+    end
     if not self.series_manager then
         self.series_manager = SeriesManager:new()
     end
@@ -427,17 +518,30 @@ function M:listSeriesScanBooks()
     end
 
     if info and doc_file then
-        add({
-            index = info.index,
-            title = (self.book_data and (self.book_data.book_title or self.book_data.title)) or info.name,
-            path = doc_file,
-        })
+        local mapped = info.slug and self.series_manager.seriesIndexForPath
+            and self.series_manager:seriesIndexForPath(info.slug, doc_file)
+        local cached = tonumber(self.book_data and self.book_data.series_index)
+        local index = mapped or cached
+        if not index and info.has_explicit_index then
+            index = tonumber(info.index)
+        end
+        -- A missing series_index defaults to 1. Do not let the open volume
+        -- replace tome 1 unless this file really is tome 1.
+        if index then
+            add({
+                index = index,
+                title = (self.book_data and (self.book_data.book_title or self.book_data.title)) or info.name,
+                path = doc_file,
+            })
+        end
     end
 
     for _, item in pairs(seen) do
         table.insert(books, item)
     end
     table.sort(books, function(a, b) return (a.index or 0) < (b.index or 0) end)
+    self._series_scan_books = books
+    self._series_scan_books_info = info
     return books, info
 end
 
@@ -519,7 +623,15 @@ function M:loadSeriesScanCache(path)
     if not self.cache_manager then
         self.cache_manager = require(plugin_path .. "xray_cachemanager"):new()
     end
-    local cache = path and self.cache_manager:loadCache(path) or nil
+    local current_file = self.ui and self.ui.document and self.ui.document.file
+    local cache
+    -- The open book already lives in memory. A second disk copy would miss
+    -- chapter merges and then be overwritten by the next reader save.
+    if path and current_file and same_book_path(path, current_file) and type(self.book_data) == "table" then
+        cache = self.book_data
+    else
+        cache = path and self.cache_manager:loadCache(path) or nil
+    end
     if type(cache) ~= "table" then
         cache = {
             cache_version = "6.1",
@@ -529,6 +641,8 @@ function M:loadSeriesScanCache(path)
             timeline = {},
             historical_figures = {},
             chapters_fetched = {},
+            chapters_enriched = {},
+            chapter_narratives = {},
         }
     end
     cache.characters = cache.characters or {}
@@ -536,7 +650,22 @@ function M:loadSeriesScanCache(path)
     cache.terms = cache.terms or {}
     cache.timeline = cache.timeline or {}
     cache.chapters_fetched = cache.chapters_fetched or {}
+    cache.chapters_enriched = cache.chapters_enriched or {}
+    cache.chapter_narratives = cache.chapter_narratives or {}
     return cache
+end
+
+function M:rememberSeriesScanEnrichment(book, cache)
+    if type(cache) ~= "table" then return end
+    local current_file = self.ui and self.ui.document and self.ui.document.file
+    if not (book and book.path and current_file and same_book_path(book.path, current_file)) then
+        return
+    end
+    self.chapters_enriched = cache.chapters_enriched
+    if type(self.book_data) == "table" then
+        self.book_data.chapters_enriched = cache.chapters_enriched
+        self.book_data.enrichment_version = cache.enrichment_version
+    end
 end
 
 function M:saveSeriesScanCache(path, cache)
@@ -557,6 +686,7 @@ local function snapshot_plugin_book(plugin)
         timeline = plugin.timeline,
         historical_figures = plugin.historical_figures,
         chapters_fetched = plugin.chapters_fetched,
+        chapters_enriched = plugin.chapters_enriched,
         book_data = plugin.book_data,
         ui = plugin.ui,
     }
@@ -569,6 +699,7 @@ local function restore_plugin_book(plugin, snap)
     plugin.timeline = snap.timeline
     plugin.historical_figures = snap.historical_figures
     plugin.chapters_fetched = snap.chapters_fetched
+    plugin.chapters_enriched = snap.chapters_enriched
     plugin.book_data = snap.book_data
     plugin.ui = snap.ui
 end
@@ -586,6 +717,7 @@ function M:withSeriesScanBookState(book, cache, handle, fn)
     self.timeline = cache.timeline
     self.historical_figures = cache.historical_figures or {}
     self.chapters_fetched = cache.chapters_fetched
+    self.chapters_enriched = cache.chapters_enriched
     self.book_data = cache
     if handle and handle.ui then
         self.ui = handle.ui
@@ -597,6 +729,8 @@ function M:withSeriesScanBookState(book, cache, handle, fn)
     cache.timeline = self.timeline
     cache.historical_figures = self.historical_figures
     cache.chapters_fetched = self.chapters_fetched
+    cache.chapters_enriched = self.chapters_enriched
+    cache.chapter_narratives = (self.book_data and self.book_data.chapter_narratives) or cache.chapter_narratives
     restore_plugin_book(self, snap)
     if not ok then error(a) end
     return a, b, c
@@ -623,6 +757,17 @@ function M:feedSeriesGraphFromScan(book, cache)
         series_name = ctx and ctx.series_name,
         book_index = scan_index,
     })
+    if store.feedChapterNarratives then
+        store:feedChapterNarratives(graph, cache, { book_index = scan_index })
+    end
+    for _, relations in pairs(cache.chapter_relations or {}) do
+        if type(relations) == "table" then
+            store:mergeAnalyzedRelations(graph, { relations = relations }, {
+                book_index = scan_index,
+                full_book = true,
+            })
+        end
+    end
     store:save(ctx.slug, graph)
     self._series_graph = graph
 end
@@ -664,7 +809,8 @@ end
 
 function M:_seriesScanBusy()
     if self.is_sequential_scan_active then return true end
-    if self._graph_analyze_job then return true end
+    if self.isGraphAnalyzeActive and self:isGraphAnalyzeActive() then return true end
+    if self._graph_analyze_job and self._graph_analyze_job.running then return true end
     if self.bg_fetch_active then return true end
     return false
 end
@@ -675,10 +821,18 @@ function M:_seriesScanNextChapter(job)
     local chapters = book.chapters or {}
     while job.chapter_i <= #chapters do
         local ch = chapters[job.chapter_i]
-        if job.chapter_i >= (book.start_index or 1) then
-            if not self:isSeriesScanChapterComplete(ch, book.cache, { gedcom_coverage = book.gedcom_coverage }) then
+        if job.chapter_i >= (book.start_index or 1)
+            and (not book.end_index or job.chapter_i <= book.end_index) then
+            local complete_opts = {
+                gedcom_coverage = book.gedcom_coverage,
+                enrich = job.enrich ~= false,
+            }
+            if not self:isSeriesScanChapterComplete(ch, book.cache, complete_opts) then
                 return ch
             end
+        end
+        if book.end_index and job.chapter_i >= book.end_index then
+            return nil
         end
         job.chapter_i = job.chapter_i + 1
         job.skipped = (job.skipped or 0) + 1
@@ -703,19 +857,45 @@ function M:_seriesScanFinishBook(job)
     job.chapter_total = 0
 end
 
+function M:_seriesScanHasRemainingBooks(job)
+    if not job or type(job.books) ~= "table" then return false end
+    local idx = tonumber(job.book_i) or 1
+    return job.books[idx] ~= nil
+end
+
 function M:_seriesScanDone(job, success, err)
     job.running = false
-    job.paused = not success
     self:closeSeriesScanDocument(job.handle)
     job.handle = nil
+    if success and self:_seriesScanHasRemainingBooks(job) then
+        success = false
+        err = err or "remaining books were not scanned"
+    end
+    job.paused = not success
     if success then
         self:clearSeriesScanJob(job.slug)
         self._series_scan_job = nil
-        notify(t(self, "series_scan_done", "Series scan finished."), 5)
-        self:offerSeriesScanAnalyze()
+        if self.rebuildSeriesGraphFromCaches then
+            local ok, err = pcall(function() self:rebuildSeriesGraphFromCaches() end)
+            if not ok and self.log then
+                self:log("XRayPlugin: Series graph rebuild after scan failed: " .. tostring(err))
+            end
+        end
+        if self.refreshSeriesContextFromLocalPriors then
+            local ok, err = pcall(function() self:refreshSeriesContextFromLocalPriors() end)
+            if not ok and self.log then
+                self:log("XRayPlugin: Series sheet refresh after scan failed: " .. tostring(err))
+            end
+        end
+        notify(t(self, "series_scan_done", "X-Ray - Series scan finished."), SCAN_MESSAGE_TIMEOUT)
+        if job.then_analyze then
+            self:startSeriesScanAnalyze()
+        else
+            self:offerSeriesScanAnalyze()
+        end
     else
         self:saveSeriesScanJob(job)
-        notify((t(self, "series_scan_error", "Series scan stopped: %s")):format(tostring(err or "error")), 6)
+        notify((t(self, "series_scan_error", "X-Ray - Series scan stopped: %s")):format(tostring(err or "error")), SCAN_MESSAGE_TIMEOUT)
     end
 end
 
@@ -752,9 +932,30 @@ function M:_seriesScanPrepareBook(job)
     end
     book.gedcom_coverage = self:gedcomCoverageForBook(graph, book.index)
     book.start_index = book.start_index or 1
+    book.end_index = book.end_index or self:seriesScanHorizonIndex(book, chapters)
     job.chapter_i = math.max(job.chapter_i or 1, book.start_index or 1)
-    job.chapter_total = #chapters
+    job.chapter_total = book.end_index or #chapters
     return true
+end
+
+-- The open book stays spoiler-free: scan only through the chapter being read.
+function M:seriesScanHorizonIndex(book, chapters)
+    local current_file = self.ui and self.ui.document and self.ui.document.file
+    local is_current = book and book.path and current_file and same_book_path(book.path, current_file)
+    if not is_current then return nil end
+    local full_book = self.ai_helper and self.ai_helper.settings
+        and self.ai_helper.settings.spoiler_setting == "full_book"
+    if full_book then return nil end
+    local page = self.getCurrentDocPage and self:getCurrentDocPage() or nil
+    local toc_chapter = self.getCurrentChapterIndex and self:getCurrentChapterIndex(page) or nil
+    if not toc_chapter then return nil end
+    local last = nil
+    for _, chapter in ipairs(chapters or {}) do
+        if (tonumber(chapter.toc_index) or 0) <= tonumber(toc_chapter) then
+            last = chapter.scan_index
+        end
+    end
+    return last
 end
 
 function M:_seriesScanProcess(job)
@@ -763,7 +964,7 @@ function M:_seriesScanProcess(job)
         collectgarbage("collect")
         if utils:isLowMemory() then
             self:pauseSeriesScan("low memory")
-            notify(t(self, "series_scan_low_memory", "Series scan paused: device memory is low."), 5)
+            self:showSeriesScanPausedDialog("low memory")
             return
         end
     end
@@ -801,6 +1002,8 @@ function M:_seriesScanProcess(job)
     end)
     if not text or #text < MIN_CHAPTER_CHARS then
         book.cache.chapters_fetched[chapter_id(chapter)] = true
+        RichFields.markChapterEnriched(book.cache, chapter, chapter.toc_index or chapter.scan_index)
+        self:rememberSeriesScanEnrichment(book, book.cache)
         job.chapter_i = job.chapter_i + 1
         self:saveSeriesScanCache(book.path, book.cache)
         self:saveSeriesScanJob(job)
@@ -892,10 +1095,48 @@ function M:_seriesScanProcess(job)
             if self.mergeSequentialChapterDelta then
                 self:mergeSequentialChapterDelta(delta, chapter, chapter.toc_index or chapter.scan_index, true)
             end
+            if self.mergeChapterRichFieldsFromDelta then
+                self:mergeChapterRichFieldsFromDelta(delta, chapter, chapter.toc_index or chapter.scan_index, {
+                    book_index = book.index,
+                })
+            else
+                RichFields.mergeChapterRichFields(self, delta, chapter, chapter.toc_index or chapter.scan_index, {
+                    book_index = book.index,
+                })
+            end
+            if self.applyChapterPlacesFromDelta then
+                pcall(function() self:applyChapterPlacesFromDelta(delta) end)
+            end
+            if self.locateRealPlaces then
+                pcall(function() self:locateRealPlaces({ silent = true }) end)
+            end
+            if self.estimateMissingBirths then
+                pcall(function() self:estimateMissingBirths({ silent = true }) end)
+            end
         end)
         book.cache.chapters_fetched[chapter_id(chapter)] = true
+        RichFields.markChapterEnriched(book.cache, chapter, chapter.toc_index or chapter.scan_index)
+        self:rememberSeriesScanEnrichment(book, book.cache)
         self:saveSeriesScanCache(book.path, book.cache)
         self:feedSeriesGraphFromScan(book, book.cache)
+        if self.mergeChapterDeltaRelations then
+            local current_file = self.ui and self.ui.document and self.ui.document.file
+            local feed_chars = book.cache.characters
+            if book.path and current_file and same_book_path(book.path, current_file) then
+                feed_chars = self.characters or feed_chars
+            end
+            pcall(function()
+                self:mergeChapterDeltaRelations(delta, {
+                    book_index = book.index,
+                    chapter_index = chapter.toc_index or chapter.scan_index or chapter.numbered_index,
+                    page_hint = chapter.page,
+                    characters = feed_chars,
+                    cache = book.cache,
+                    path = book.path,
+                })
+            end)
+            self:saveSeriesScanCache(book.path, book.cache)
+        end
         job.chapter_i = job.chapter_i + 1
         job.processed = (job.processed or 0) + 1
         self:saveSeriesScanJob(job)
@@ -920,13 +1161,19 @@ function M:startSeriesScan(job)
     end
     job.running = true
     job.paused = false
+    if job.enrich == nil then job.enrich = true end
+    if job.then_analyze == nil then
+        job.then_analyze = job.enrich ~= false
+    else
+        job.then_analyze = job.then_analyze == true
+    end
     job.book_i = job.book_i or 1
     job.chapter_i = job.chapter_i or 1
     job.processed = job.processed or 0
     self._series_scan_job = job
     self._series_scan_slug = job.slug
     self:saveSeriesScanJob(job)
-    notify(t(self, "series_scan_started", "Series scan started in the background."), 3)
+    notify(t(self, "series_scan_started", "X-Ray - Series scan started in the background."), SCAN_MESSAGE_TIMEOUT)
     UIManager:scheduleIn(0.1, function() self:_seriesScanProcess(job) end)
     return true
 end
@@ -935,6 +1182,9 @@ function M:resumeSeriesScan()
     local info = self.getCurrentSeriesInfo and self:getCurrentSeriesInfo()
     local slug = (info and info.slug) or self._series_scan_slug
     local job = self._series_scan_job or (slug and self:loadSeriesScanJob(slug))
+    if (not job or not job.books or #job.books == 0) and slug then
+        job = self:loadSeriesScanJob(slug) or job
+    end
     if not job then
         notify(t(self, "series_scan_nothing_to_resume", "No paused series scan to resume."))
         return false
@@ -943,14 +1193,79 @@ function M:resumeSeriesScan()
     return self:startSeriesScan(job)
 end
 
-function M:offerSeriesScanAnalyze()
+function M:getSeriesScanPausedInstructions()
+    local resume_item = t(self, "series_scan_paused_menu", "Series scan paused")
+    local fmt = t(self, "series_scan_paused_dialog",
+        "You can resume the scan now, or later as follows:\n1. Tap the top of the screen to open the KOReader menu.\n2. Tap the tools tab (wrench icon).\n3. Tap %s.\n4. Tap %s.\n5. Tap %s.\n6. Tap %s.")
+    return fmt:format(
+        t(self, "menu_xray", "X-Ray"),
+        t(self, "menu_series", "Series"),
+        resume_item,
+        t(self, "series_scan_resume", "Resume")
+    )
+end
+
+function M:showSeriesScanPausedDialog(reason)
+    if self._series_scan_paused_dialog then
+        UIManager:close(self._series_scan_paused_dialog)
+        self._series_scan_paused_dialog = nil
+    end
+    local title
+    if reason == "low memory" or reason == "critical memory reclaim" then
+        title = t(self, "series_scan_low_memory", "X-Ray - Series scan paused: device memory is low.")
+    else
+        title = t(self, "series_scan_paused", "X-Ray - Series scan paused")
+    end
     local dialog
     dialog = ButtonDialog:new{
-        title = t(self, "series_scan_analyze_offer", "Scan finished. Analyze relationships among known characters now?"),
+        title = title .. "\n\n" .. self:getSeriesScanPausedInstructions(),
         buttons = {
             {
                 {
-                    text = t(self, "series_scan_analyze_now", "Analyze relationships"),
+                    text = t(self, "series_scan_resume_scan", "Resume scan"),
+                    is_enter_default = true,
+                    callback = function()
+                        UIManager:close(dialog)
+                        self._series_scan_paused_dialog = nil
+                        self:resumeSeriesScan()
+                    end,
+                },
+                {
+                    text = t(self, "close", "Close"),
+                    callback = function()
+                        UIManager:close(dialog)
+                        self._series_scan_paused_dialog = nil
+                    end,
+                },
+            },
+        },
+    }
+    self._series_scan_paused_dialog = dialog
+    UIManager:show(dialog)
+end
+
+function M:startSeriesScanAnalyze()
+    notify(t(self, "series_scan_analyze_chained",
+        "X-Ray - Series scan finished. Catching up missing relationships in the background."), SCAN_MESSAGE_TIMEOUT)
+    UIManager:scheduleIn(1, function()
+        local started = false
+        if self.startGraphAnalyze then
+            started = self:startGraphAnalyze()
+        end
+        if not started then
+            self:offerSeriesScanAnalyze()
+        end
+    end)
+end
+
+function M:offerSeriesScanAnalyze()
+    local dialog
+    dialog = ButtonDialog:new{
+        title = t(self, "series_scan_analyze_offer", "Scan finished. Catch up missing relationships among known characters now?"),
+        buttons = {
+            {
+                {
+                    text = t(self, "series_scan_analyze_now", "Catch up missing relationships"),
                     is_enter_default = true,
                     callback = function()
                         UIManager:close(dialog)
@@ -978,7 +1293,7 @@ function M:showSeriesScanStatus()
             callback = function()
                 UIManager:close(dialog)
                 self:pauseSeriesScan("user")
-                notify(t(self, "series_scan_paused", "Series scan paused."), 3)
+                self:showSeriesScanPausedDialog("user")
             end,
         }})
     else
@@ -995,7 +1310,7 @@ function M:showSeriesScanStatus()
         callback = function()
             UIManager:close(dialog)
             self:cancelSeriesScan()
-            notify(t(self, "series_scan_cancelled", "Series scan cancelled."), 3)
+            notify(t(self, "series_scan_cancelled", "X-Ray - Series scan cancelled."), SCAN_MESSAGE_TIMEOUT)
         end,
     }})
     table.insert(buttons, {{
@@ -1041,7 +1356,10 @@ function M:_pickSeriesScanStart(book, chapters, default_index, on_done)
     UIManager:show(menu)
 end
 
-function M:_reviewSeriesScanSelection(selected, info)
+function M:_reviewSeriesScanSelection(selected, info, enrich, then_analyze)
+    if enrich == nil then enrich = true end
+    if then_analyze == nil then then_analyze = enrich == true end
+    then_analyze = then_analyze == true
     local graph
     if self.loadOrCreateSeriesGraph then
         graph = select(1, self:loadOrCreateSeriesGraph())
@@ -1050,49 +1368,7 @@ function M:_reviewSeriesScanSelection(selected, info)
     local function prepare_next(i)
         local book = selected[i]
         if not book then
-            local lines = { t(self, "series_scan_review", "Scan these books in the background?") }
-            for _, item in ipairs(prepared) do
-                local start_ch = item.chapters[item.start_index]
-                local start_label = start_ch and (start_ch.title or tostring(item.start_index)) or tostring(item.start_index)
-                table.insert(lines, string.format("• %s — %s %s",
-                    tostring(item.index), item.title or "", start_label))
-            end
-            local dialog
-            dialog = ButtonDialog:new{
-                title = table.concat(lines, "\n"),
-                buttons = {
-                    {
-                        {
-                            text = t(self, "cancel", "Cancel"),
-                            callback = function() UIManager:close(dialog) end,
-                        },
-                        {
-                            text = t(self, "series_scan_start", "Start scan"),
-                            is_enter_default = true,
-                            callback = function()
-                                UIManager:close(dialog)
-                                local job_books = {}
-                                for _, item in ipairs(prepared) do
-                                    table.insert(job_books, {
-                                        index = item.index,
-                                        title = item.title,
-                                        path = item.path,
-                                        start_index = item.start_index,
-                                    })
-                                end
-                                self:startSeriesScan({
-                                    slug = info and info.slug,
-                                    series_name = info and info.name,
-                                    books = job_books,
-                                    book_i = 1,
-                                    chapter_i = 1,
-                                })
-                            end,
-                        },
-                    },
-                },
-            }
-            UIManager:show(dialog)
+            self:_showSeriesScanReview(prepared, info, enrich, then_analyze)
             return
         end
 
@@ -1112,14 +1388,17 @@ function M:_reviewSeriesScanSelection(selected, info)
         self:closeSeriesScanDocument(handle)
         local cache = self:loadSeriesScanCache(book.path)
         self:fillSeriesScanChapterPages(chapters, cache)
-        local default_index = self:defaultSeriesScanStart(book, chapters, cache, graph)
+        local default_index = self:defaultSeriesScanStart(book, chapters, cache, graph, { enrich = enrich })
         if default_index > #chapters then default_index = #chapters end
         if default_index < 1 then default_index = 1 end
 
         local dialog
         local start_ch = chapters[default_index]
+        local start_title = enrich
+            and t(self, "series_scan_book_start_enrich", "%s\nEnrich from: %s")
+            or t(self, "series_scan_book_start", "%s\nStart at: %s")
         dialog = ButtonDialog:new{
-            title = (t(self, "series_scan_book_start", "%s\nStart at: %s")):format(
+            title = start_title:format(
                 book.title or "", start_ch and start_ch.title or tostring(default_index)),
             buttons = {
                 {{
@@ -1154,6 +1433,107 @@ function M:_reviewSeriesScanSelection(selected, info)
         UIManager:show(dialog)
     end
     prepare_next(1)
+end
+
+function M:seriesScanReviewTitle(prepared, enrich, then_analyze)
+    local mode_line = enrich
+        and t(self, "series_scan_mode_enrich", "Enrich already cached chapters")
+        or t(self, "series_scan_mode_skip", "Skip already complete chapters")
+    local lines = {
+        t(self, "series_scan_review", "Scan these books in the background?"),
+        mode_line,
+    }
+    if then_analyze then
+        table.insert(lines, t(self, "series_scan_review_then_analyze",
+            "When the scan finishes, missing relationships will be caught up in the background."))
+    end
+    for _, item in ipairs(prepared or {}) do
+        local start_ch = item.chapters and item.chapters[item.start_index]
+        local start_label = start_ch and (start_ch.title or tostring(item.start_index)) or tostring(item.start_index)
+        table.insert(lines, string.format("• %s — %s %s",
+            tostring(item.index), item.title or "", start_label))
+    end
+    return table.concat(lines, "\n")
+end
+
+function M:_showSeriesScanReview(prepared, info, enrich, then_analyze)
+    local analyze_mark = then_analyze and "☑ " or "☐ "
+    local dialog
+    dialog = ButtonDialog:new{
+        title = self:seriesScanReviewTitle(prepared, enrich, then_analyze),
+        buttons = {
+            {{
+                text = analyze_mark .. t(self, "series_scan_then_analyze_checkbox",
+                    "Catch up missing relationships when the scan finishes"),
+                callback = function()
+                    UIManager:close(dialog)
+                    self:_showSeriesScanReview(prepared, info, enrich, not then_analyze)
+                end,
+            }},
+            {
+                {
+                    text = t(self, "cancel", "Cancel"),
+                    callback = function() UIManager:close(dialog) end,
+                },
+                {
+                    text = t(self, "series_scan_start", "Start scan"),
+                    is_enter_default = true,
+                    callback = function()
+                        UIManager:close(dialog)
+                        local job_books = {}
+                        for _, item in ipairs(prepared or {}) do
+                            table.insert(job_books, {
+                                index = item.index,
+                                title = item.title,
+                                path = item.path,
+                                start_index = item.start_index,
+                            })
+                        end
+                        self:startSeriesScan({
+                            slug = info and info.slug,
+                            series_name = info and info.name,
+                            books = job_books,
+                            book_i = 1,
+                            chapter_i = 1,
+                            enrich = enrich,
+                            then_analyze = then_analyze,
+                        })
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+end
+
+function M:_chooseSeriesScanMode(selected, info)
+    local dialog
+    dialog = ButtonDialog:new{
+        title = t(self, "series_scan_mode_title",
+            "How should already scanned chapters be handled?\n\nEnrich (recommended): re-read cached chapters in the background, keep existing characters, and add missing relations plus richer fields.\nSkip: leave already complete chapters unchanged."),
+        buttons = {
+            {{
+                text = t(self, "series_scan_mode_enrich", "Enrich already cached chapters"),
+                is_enter_default = true,
+                callback = function()
+                    UIManager:close(dialog)
+                    self:_reviewSeriesScanSelection(selected, info, true)
+                end,
+            }},
+            {{
+                text = t(self, "series_scan_mode_skip", "Skip already complete chapters"),
+                callback = function()
+                    UIManager:close(dialog)
+                    self:_reviewSeriesScanSelection(selected, info, false, false)
+                end,
+            }},
+            {{
+                text = t(self, "cancel", "Cancel"),
+                callback = function() UIManager:close(dialog) end,
+            }},
+        },
+    }
+    UIManager:show(dialog)
 end
 
 function M:showSeriesScanDialog()
@@ -1214,7 +1594,7 @@ function M:showSeriesScanDialog()
                     notify(t(self, "series_scan_no_books", "No series books selected."))
                     return
                 end
-                self:_reviewSeriesScanSelection(chosen, series_info)
+                self:_chooseSeriesScanMode(chosen, series_info)
             end,
         })
         if menu then
@@ -1239,7 +1619,12 @@ function M:onSeriesScanReaderReady()
         job.running = false
         job.paused = true
         self._series_scan_job = job
-        discreet(t(self, "series_scan_resume_hint", "A series scan is paused. Resume it from Series Context."))
+        UIManager:scheduleIn(0.6, function()
+            if self.destroyed then return end
+            if self._series_scan_job and self._series_scan_job.paused then
+                self:showSeriesScanPausedDialog(job.pause_reason)
+            end
+        end)
     end
 end
 

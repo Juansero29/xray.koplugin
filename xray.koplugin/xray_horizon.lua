@@ -280,6 +280,24 @@ end
 
 function M:isEntityVisibleAtCurrentPosition(entity, current_chapter_idx, current_page)
     if not entity then return false end
+    local page = current_page or (self.getCurrentDocPage and self:getCurrentDocPage()) or 0
+    local chapter = current_chapter_idx or (self.getCurrentChapterIndex and self:getCurrentChapterIndex(page)) or 0
+    local cache_key = tostring(chapter) .. ":" .. tostring(page)
+    if self._visibility_cache_key ~= cache_key then
+        self._visibility_cache = {}
+        self._visibility_cache_key = cache_key
+    end
+    self._visibility_cache = self._visibility_cache or {}
+    if self._visibility_cache[entity] ~= nil then
+        return self._visibility_cache[entity]
+    end
+    local visible = self:computeEntityVisibleAtCurrentPosition(entity, chapter, page)
+    self._visibility_cache[entity] = visible
+    return visible
+end
+
+function M:computeEntityVisibleAtCurrentPosition(entity, current_chapter_idx, current_page)
+    if not entity then return false end
     local is_full_book = (self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.spoiler_setting == "full_book")
     if is_full_book then return true end
 

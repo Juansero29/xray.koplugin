@@ -3105,6 +3105,46 @@ function AIHelper:detectAnthologyAsync(title, author, subjects, description, toc
     return pid
 end
 
+function AIHelper:chapterDeltaRelationsInstruction(batch)
+    local scope = batch and "each chapter object in this batch" or "this chapter JSON object"
+    return table.concat({
+        "RELATIONSHIPS ESTABLISHED IN THIS CHAPTER:",
+        "- Also extract FAM/ASSO relationships that THIS chapter text establishes or clearly confirms.",
+        "- Only link people who are already in the known-entities manifest OR who appear in new_characters of the same JSON.",
+        "- Do NOT invent people who are not already known or extracted in this chapter.",
+        "- Blood and family links are mandatory whenever this chapter states or clearly confirms them, including relatives who are only mentioned and do not appear in the scene.",
+        "- Distinguish blood/family (kind=FAM) from other links (kind=ASSO).",
+        "- FAM type must be one of: spouse, parent, child, sibling, grandparent, grandchild, uncle, aunt, niece, nephew, cousin.",
+        "- For parent, `from` is the parent and `to` is the child.",
+        "- For child, `from` is the child and `to` is the parent.",
+        "- For grandparent, `from` is the grandparent and `to` is the grandchild.",
+        "- For uncle or aunt, `from` is the uncle or aunt and `to` is the niece or nephew.",
+        "- ASSO needs a short rela label such as Ally, Rival, Mentor, Servant, plus a note or quote that makes the link concrete.",
+        "- Include a short quote from this chapter when the text supports the link.",
+        "- Skip uncertain guesses. Other links are welcome only when they are real and evidenced. If this chapter establishes no relationship, return an empty relations array.",
+        "- Add a `relations` array to " .. scope .. ":",
+        '"relations":[{"kind":"FAM","type":"spouse","from":"Name A","to":"Name B","rela":"","note":"","quote":""}]',
+    }, "\n")
+end
+
+function AIHelper:chapterDeltaRichFieldsInstruction(batch)
+    local scope = batch and "each chapter object in this batch" or "this chapter JSON object"
+    return table.concat({
+        "RICHER CHARACTER AND CHAPTER FIELDS:",
+        "- For NEW characters, state updates, and already-known people who appear in this chapter, also fill any of these fields established by THIS chapter text: gender, occupation, physical_traits, mental_traits, opinions (general views the character holds: political, emotional, moral, social, or other), decisive_actions, first_mention, quotes (important spoken phrases), birth {date, place, estimated}, death {date, place}, age (only if the text states it), events [{type, date, place, note, quote}].",
+        "- If THIS chapter states a birth date or a precise age, record it. Search the chapter text for that fact even when it is only mentioned in passing.",
+        "- If a person who appears in this chapter still has no birth date, estimate a year from stated age, generation, role, and the historical setting of THIS book. Mark birth.estimated true and write the date as ABT YYYY. Do not invent an exact day.",
+        "- Do not invent traits, quotes, or ages that the chapter does not support. Estimated birth years are required so sheets are not left empty.",
+        "- Add character_profiles for every already-known person who appears in this chapter, so sheets keep filling in as the book advances.",
+        "- For every new or updated location, add lat, lon, accuracy_km, approximate, wikipedia_title, and wikipedia_url when the place is real or can be placed approximately. Use decimal coordinates. If the exact spot is unknown but the area is clear, set approximate true and accuracy_km to the likely radius in kilometres. If it cannot be placed, omit coordinates.",
+        "- Always return timeline_event with date or date_label, place, start, end, span_label, location, note, source_quote, 3 to 7 moments [{at, label, summary, place, characters}], and travels [{from, to, characters, label, summary}] for movements between places in this chapter.",
+        "- Each moment must name the place where that scene happens. Each travel must use place names that match known or newly extracted locations.",
+        "- When the chapter gives a day, use ISO-like times for start, end, and moment.at: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS. If only a part of the day is known, keep the calendar date and space the moments in order.",
+        "- Keep moments and travels spoiler-safe and limited to this chapter. Character names in moments and travels must match known or newly extracted people.",
+        "- Add these fields to " .. scope .. ".",
+    }, "\n")
+end
+
 function AIHelper:buildChapterDeltaPrompt(title, author, chapter_title, manifest_text, chapter_text)
     if not self.prompts then self:loadLanguage() end
     local template = self.prompts and self.prompts.chapter_delta
@@ -3124,6 +3164,8 @@ function AIHelper:buildChapterDeltaPrompt(title, author, chapter_title, manifest
         chapter_title or "Current Chapter",
         chapter_text or ""
     )
+    prompt = prompt .. "\n\n" .. self:chapterDeltaRelationsInstruction(false)
+    prompt = prompt .. "\n\n" .. self:chapterDeltaRichFieldsInstruction(false)
     prompt = prompt .. "\n\n" .. self:getTargetLanguageMandate()
     return self:sanitize_utf8(prompt)
 end
@@ -3160,6 +3202,8 @@ function AIHelper:buildBatchChapterDeltaPrompt(title, author, batch_chapters, ma
         manifest_text or "None",
         combined_texts
     )
+    prompt = prompt .. "\n\n" .. self:chapterDeltaRelationsInstruction(true)
+    prompt = prompt .. "\n\n" .. self:chapterDeltaRichFieldsInstruction(true)
     prompt = prompt .. "\n\n" .. self:getTargetLanguageMandate()
     return self:sanitize_utf8(prompt)
 end

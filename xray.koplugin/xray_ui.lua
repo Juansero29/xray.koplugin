@@ -8,6 +8,7 @@ local ButtonDialog = require("ui/widget/buttondialog")
 local Menu = require("ui/widget/menu")
 local Screen = require("device").screen
 local gettext = require("gettext")
+
 local orig_isRTL = gettext.isRTL
 local plugin_instance
 local B1 = "\xEF\xBF\xB2" -- PTF_BOLD_START
@@ -63,12 +64,12 @@ safeRequireSubModule("xray_entity_rebuild")
 safeRequireSubModule("xray_timeline_edit")
 safeRequireSubModule("xray_edit_page")
 safeRequireSubModule("xray_graph_ui")
+safeRequireSubModule("xray_companion")
 safeRequireSubModule("xray_graph_analyze")
 safeRequireSubModule("xray_series_scan")
-
--- ─────────────────────────────────────────────────────────────────────────────
+safeRequireSubModule("xray_rich_fields")
+local Sheet = require(plugin_path .. "xray_sheet")
 -- Bottom-panel popup widget and imports for new UI
--- ─────────────────────────────────────────────────────────────────────────────
 local Blitbuffer      = require("ffi/blitbuffer")
 local Font            = require("ui/font")
 local Geom            = require("ui/geometry")
@@ -85,7 +86,6 @@ local Button          = require("ui/widget/button")
 local Size            = require("ui/size")
 local CenterContainer = require("ui/widget/container/centercontainer")
 local ImageWidget     = require("ui/widget/imagewidget")
-
 local _asset_path_cache = {}
 local function getAssetPath(filename)
     if _asset_path_cache[filename] then
@@ -1200,6 +1200,326 @@ function M:showRelatedEntities(related, opts, source_entity)
     UIManager:show(self.active_related_menu, "ui")
 end
 
+local function htmlEscape(text)
+    text = tostring(text or "")
+    text = text:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
+    return text
+end
+
+local function nameBoundaryOk(text, start_at, finish_at)
+    local before = start_at > 1 and text:sub(start_at - 1, start_at - 1) or " "
+    local after = finish_at < #text and text:sub(finish_at + 1, finish_at + 1) or " "
+    return not before:match("[%w]") and not after:match("[%w]")
+end
+
+function M:characterMentionIndex()
+    local page = self.getCurrentDocPage and self:getCurrentDocPage() or 0
+    local chapter = self.getCurrentChapterIndex and self:getCurrentChapterIndex(page) or 0
+    local key = tostring(chapter) .. ":" .. tostring(page) .. ":" .. tostring(#(self.characters or {}))
+    if self._character_mention_index and self._character_mention_key == key then
+        return self._character_mention_index
+    end
+    local mentions = {}
+    local characters = self.characters or {}
+    local alias_count = {}
+    for _, item in ipairs(characters) do
+        local seen_alias = {}
+        for _, alias in ipairs((self.getUnlockedAliases and self:getUnlockedAliases(item)) or item.aliases or {}) do
+            if type(alias) == "string" and alias ~= "" then
+                local key = alias:lower()
+                if not seen_alias[key] then
+                    seen_alias[key] = true
+                    alias_count[key] = (alias_count[key] or 0) + 1
+                end
+            end
+        end
+        local given = tostring(item.name or ""):match("^(%S+)")
+        if given then
+            local key = given:lower()
+            alias_count[key] = (alias_count[key] or 0) + 1
+        end
+    end
+    for _, item in ipairs(characters) do
+        local name = (self.getDisplayName and self:getDisplayName(item)) or item.name
+        local visible = not self.isEntityVisibleAtCurrentPosition or self:isEntityVisibleAtCurrentPosition(item)
+        if name and visible then
+            local keys = { name }
+            local aliases = (self.getUnlockedAliases and self:getUnlockedAliases(item)) or item.aliases or {}
+            for _, alias in ipairs(aliases) do
+                if type(alias) == "string" and alias:find(" ", 1, true) and #alias >= 8
+                    and alias_count[alias:lower()] == 1 then
+                    table.insert(keys, alias)
+                end
+            end
+            local given = tostring(name):match("^(%S+)")
+            if given and #given >= 6 and alias_count[given:lower()] == 1 then
+                table.insert(keys, given)
+            end
+            table.sort(keys, function(a, b) return #a > #b end)
+            table.insert(mentions, { name = name, item = item, keys = keys })
+        end
+    end
+    self._character_mention_index = mentions
+    self._character_mention_key = key
+    return mentions
+end
+
+function M:findMentionedCharactersInText(text, exclude_name)
+    local mentions = {}
+    if type(text) ~= "string" or text == "" then return mentions end
+    local exclude = exclude_name and tostring(exclude_name):lower() or nil
+    for _, mention in ipairs(self:characterMentionIndex()) do
+        if not exclude or tostring(mention.name):lower() ~= exclude then
+            table.insert(mentions, mention)
+        end
+    end
+    return mentions
+end
+
+function M:buildLinkedDescriptionHtml(text, mentions)
+    text = tostring(text or "")
+    mentions = mentions or {}
+    local spans = {}
+    local lower = text:lower()
+    for index, mention in ipairs(mentions) do
+        for _, key in ipairs(mention.keys or {}) do
+            local needle = tostring(key):lower()
+            local start_at = 1
+            while needle ~= "" do
+                local found = lower:find(needle, start_at, true)
+                if not found then break end
+                local finish_at = found + #needle - 1
+                if nameBoundaryOk(text, found, finish_at) then
+                    local overlap = false
+                    for _, span in ipairs(spans) do
+                        if not (finish_at < span.start_at or found > span.finish_at) then
+                            overlap = true
+                            break
+                        end
+                    end
+                    if not overlap then
+                        table.insert(spans, {
+                            start_at = found,
+                            finish_at = finish_at,
+                            index = index,
+                            name = mention.name,
+                        })
+                    end
+                end
+                start_at = found + 1
+            end
+        end
+    end
+    table.sort(spans, function(a, b) return a.start_at < b.start_at end)
+    if #spans == 0 then return nil, {} end
+    local parts, targets, cursor = {}, {}, 1
+    for _, span in ipairs(spans) do
+        if span.start_at > cursor then
+            table.insert(parts, htmlEscape(text:sub(cursor, span.start_at - 1)))
+        end
+        table.insert(targets, span.name)
+        local label = htmlEscape(text:sub(span.start_at, span.finish_at))
+        table.insert(parts, string.format('<a href="xray://character/%d">%s</a>', #targets, label))
+        cursor = span.finish_at + 1
+    end
+    if cursor <= #text then
+        table.insert(parts, htmlEscape(text:sub(cursor)))
+    end
+    local html = table.concat(parts):gsub("\n", "<br/>")
+    return html, targets
+end
+
+function M:openLinkedCharacterSheet(name, opts)
+    if not name then return end
+    local target = nil
+    for _, item in ipairs(self.characters or {}) do
+        local item_name = (self.getDisplayName and self:getDisplayName(item)) or item.name
+        if item_name == name or item.name == name then
+            target = item
+            break
+        end
+    end
+    if not target then return end
+    if self.active_details_dialog then
+        local dialog = self.active_details_dialog
+        self.active_details_dialog = nil
+        pcall(function() UIManager:close(dialog) end)
+    end
+    self:showCharacterDetails(target, opts)
+end
+
+-- Popup metrics use the unscaled face size. MuPDF HTML layout expects pixels.
+function M.linkedDescriptionFontSize(opts)
+    opts = opts or {}
+    local face_size = opts.face and tonumber(opts.face.size)
+    if face_size and face_size > 0 then
+        return math.floor(face_size)
+    end
+    local size = tonumber(opts.font_size) or 22
+    if Screen and Screen.scaleBySize then
+        return math.floor(Screen:scaleBySize(size))
+    end
+    return math.floor(size)
+end
+
+function M:makeLinkedDescriptionWidget(text, opts)
+    opts = opts or {}
+    local function plain_widget()
+        return TextBoxWidget:new{
+            text = text,
+            face = opts.face,
+            width = opts.width,
+            alignment = opts.alignment or "left",
+        }
+    end
+    local mentions = self:findMentionedCharactersInText(text, opts.exclude_name)
+    local html, targets = self:buildLinkedDescriptionHtml(text, mentions)
+    if not html then
+        return plain_widget()
+    end
+    local font_px = M.linkedDescriptionFontSize(opts)
+    local align = opts.alignment == "justify" and "justify" or "left"
+    -- Same contract as KOReader's TextViewer: the pixel size goes to MuPDF,
+    -- not into a CSS font-size that the HTML engine can scale a second time.
+    local css = "html, body { margin: 0; padding: 0; line-height: 1.3; text-align: " .. align .. "; }"
+        .. " p, div { margin: 0; padding: 0; }"
+        .. " a { text-decoration: underline; color: #000000; }"
+    self._sheet_link_targets = targets
+    local plugin = self
+    local function on_link(link)
+        local uri = type(link) == "table"
+            and tostring(link.uri or link.url or link.href or "")
+            or tostring(link or "")
+        local index = tonumber(uri:match("xray://character/(%d+)"))
+        local target = index and plugin._sheet_link_targets and plugin._sheet_link_targets[index]
+        if target then
+            plugin:openLinkedCharacterSheet(target, opts.sheet_opts)
+        end
+    end
+    local max_h = opts.height or math.floor(Screen:getHeight() * 0.36)
+    if not opts.scroll then
+        local ok_box, HtmlBoxWidget = pcall(require, "ui/widget/htmlboxwidget")
+        if ok_box and HtmlBoxWidget and Geom then
+            -- Start short and grow: a tall first page leaves a blank band above the text.
+            local line_h = math.max(font_px + 6, 18)
+            local box_h = math.min(max_h, line_h * 3)
+            local cap_h = math.max(max_h, math.floor(Screen:getHeight() * 0.7))
+            local box = HtmlBoxWidget:new{
+                dimen = Geom:new{ w = opts.width, h = box_h },
+                html_link_tapped_callback = on_link,
+            }
+            local laid_out = pcall(function()
+                box:setContent(html, css, font_px)
+            end)
+            local grow = 0
+            while laid_out and box.page_count and box.page_count > 1 and box.dimen.h < cap_h and grow < 12 do
+                box.dimen.h = math.min(cap_h, box.dimen.h + line_h * 4)
+                laid_out = pcall(function()
+                    box:setContent(html, css, font_px)
+                end)
+                grow = grow + 1
+            end
+            if laid_out and (not box.page_count or box.page_count <= 1) then
+                local used = box.getSinglePageHeight and box:getSinglePageHeight()
+                local y0, y1 = nil, nil
+                pcall(function()
+                    local page = box.document:openPage(1)
+                    local x0
+                    x0, y0, _, y1 = page:getUsedBBox()
+                    page:close()
+                end)
+                -- MuPDF can leave a blank band above the first line. Crop it so the
+                -- description sits directly under its label, and keep link taps aligned.
+                local top = math.max(0, math.floor(tonumber(y0) or 0))
+                local bottom = math.ceil(tonumber(y1) or tonumber(used) or box.dimen.h)
+                if top > 2 and bottom > top then
+                    local render_h = bottom + 2
+                    local view_h = bottom - top + 2
+                    box.dimen.h = view_h
+                    if box.freeBb then box:freeBb() end
+                    box.bb = nil
+                    box.getSize = function(self)
+                        return Geom:new{
+                            x = self.dimen.x, y = self.dimen.y,
+                            w = self.dimen.w, h = view_h,
+                        }
+                    end
+                    box.paintTo = function(self, bb, x, y)
+                        self.dimen.x = x
+                        self.dimen.y = y
+                        self.dimen.h = render_h
+                        if self.bb and self.bb.h and self.bb.h < render_h and self.freeBb then
+                            self:freeBb()
+                            self.bb = nil
+                        end
+                        self:_render()
+                        bb:blitFrom(self.bb, x, y, 0, top, self.dimen.w, view_h)
+                        self.dimen.h = view_h
+                    end
+                    local orig_pos = box.getPosFromAbsPos
+                    box.getPosFromAbsPos = function(self, abs_pos)
+                        local pos = orig_pos(self, abs_pos)
+                        if pos then pos.y = pos.y + top end
+                        return pos
+                    end
+                elseif used and used > 0 and box.dimen and used < box.dimen.h then
+                    box.dimen.h = used
+                end
+                box.html_body = html
+                box.css = css
+                box.default_font_size = font_px
+                return box
+            end
+        end
+    end
+    local ok, ScrollHtmlWidget = pcall(require, "ui/widget/scrollhtmlwidget")
+    if not ok or not ScrollHtmlWidget then
+        return plain_widget()
+    end
+    return ScrollHtmlWidget:new{
+        html_body = html,
+        css = css,
+        width = opts.width,
+        height = max_h,
+        default_font_size = font_px,
+        dialog = opts.dialog,
+        html_link_tapped_callback = on_link,
+    }
+end
+
+function M:showLinkedDescriptionViewer(title, text, opts)
+    opts = opts or {}
+    local mentions = self:findMentionedCharactersInText(text, opts.exclude_name)
+    local html = self:buildLinkedDescriptionHtml(text, mentions)
+    if not html then
+        local TextViewer = require("ui/widget/textviewer")
+        UIManager:show(TextViewer:new{ modal = true, title = title, text = text })
+        return
+    end
+    local dialog
+    local widget = self:makeLinkedDescriptionWidget(text, {
+        exclude_name = opts.exclude_name,
+        width = math.floor(Screen:getWidth() * 0.86),
+        height = math.floor(Screen:getHeight() * 0.7),
+        font_size = opts.font_size,
+        scroll = true,
+        sheet_opts = opts.sheet_opts,
+    })
+    dialog = ButtonDialog:new{
+        modal = true,
+        title = title,
+        _added_widgets = { widget },
+        buttons = {{
+            {
+                text = (self.loc and self.loc:t("close")) or "Close",
+                callback = function() UIManager:close(dialog) end,
+            },
+        }},
+    }
+    if widget then widget.dialog = dialog end
+    UIManager:show(dialog)
+end
+
 function M:showCharacterDetails(character, opts)
     if shouldUseBottomPopup(self, opts) then
         showBottomPopup(self, character, opts)
@@ -1229,60 +1549,28 @@ function M:showCharacterDetails(character, opts)
         alignment = align,
     })
 
-    -- 2. Aliases (with label, if present)
-    local meaningful_aliases = {}
-    local char_aliases = self.getUnlockedAliases and self:getUnlockedAliases(character) or character.aliases
-    if char_aliases and type(char_aliases) == "table" and #char_aliases > 0 then
-        local name_lower = (((self.getDisplayName and self:getDisplayName(character)) or character.name) or ""):lower()
-        for _, alias in ipairs(char_aliases) do
-            local al_lower = tostring(alias):lower()
-            if #al_lower > 1 and not name_lower:find(al_lower, 1, true) then
-                table.insert(meaningful_aliases, alias)
-            end
-        end
-    end
-    if #meaningful_aliases > 0 then
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = (self.loc:t("label_aliases") or "ALIASES") .. ": " .. table.concat(meaningful_aliases, ", "),
-            face = Font:getFace("cfont", fs_small),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
-
-    -- 3. Combined attributes line (smaller, no label)
     local resolved_role, resolved_status, resolved_desc = self:resolveEntityState(character)
     resolved_desc = resolved_desc or self:resolveDescriptionForPage(character)
     resolved_desc = SeriesManager.reorderSeriesDescription(resolved_desc)
     resolved_desc = SeriesManager.displaySeriesDescription(resolved_desc, self.loc)
 
-    local attrs = {}
-    local seen_attrs = {}
-    local function addAttr(val)
-        if val and val ~= "" and val ~= "---" and not seen_attrs[val:lower()] then
-            seen_attrs[val:lower()] = true
-            table.insert(attrs, val)
-        end
+    local sheet_entity = {}
+    for k, v in pairs(character) do sheet_entity[k] = v end
+    if resolved_role then sheet_entity.role = resolved_role end
+    if resolved_status then sheet_entity.status = resolved_status end
+    if resolved_desc and resolved_desc ~= "" and resolved_desc ~= "---" then
+        sheet_entity.description = resolved_desc
     end
-    addAttr(resolved_role or character.role)
-    local active_status = resolved_status or character.status
-    if active_status and active_status ~= "alive" then
-        addAttr(active_status)
-    end
-    for _, field in ipairs({ "occupation", "gender" }) do
-        addAttr(self.resolveEntityDetail and self:resolveEntityDetail(character, field) or character[field])
-    end
-
-    if #attrs > 0 then
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = table.concat(attrs, " | "),
-            face = Font:getFace("cfont", fs_small),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
+    local sheet_fields = Sheet.fieldsFor(self, sheet_entity, "character")
+    Sheet.appendFields(vg_components, sheet_fields, {
+        width = title_group_width,
+        align = align,
+        fs = fs,
+        fs_small = fs_small,
+        label_face = Font:getFace("cfont", fs_small),
+        value_face = Font:getFace("cfont", fs),
+        gap = math.max(6, math.floor(fs * 0.3)),
+    })
 
     -- 4. AI Reasoning (if present)
     if character.ai_reasoning then
@@ -1317,34 +1605,13 @@ function M:showCharacterDetails(character, opts)
         end
     end
 
-    -- 5. Description (no label)
-    local display_desc = resolved_desc
-    local is_truncated = false
-    if resolved_desc and resolved_desc ~= "" and resolved_desc ~= "---" then
-        display_desc, is_truncated = _getTruncatedText(resolved_desc, 450, 500)
-        if is_truncated then
-            local last_space = display_desc:match("^.*()%s")
-            if last_space then
-                display_desc = display_desc:sub(1, last_space - 1)
-            end
-            display_desc = display_desc .. " ..."
-        end
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = display_desc,
-            face = Font:getFace("cfont", fs),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
-
     local vg = VerticalGroup:new(vg_components)
     vg.not_focusable = true
+    vg = Sheet.fitHeight(vg, title_group_width)
 
     local linked_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.linked_entries_enabled ~= false
     local related = linked_enabled and self:findRelatedEntities(resolved_desc or "", character.name, character) or {}
     local mentions_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.mentions_enabled ~= false
-    
     local evolution_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.evolution_enabled ~= false
     local has_evo = evolution_enabled and (((self.hasEntityEvolution and self:hasEntityEvolution(character)))
                     or (character.states and #character.states > 1) or (character.history and #character.history > 1))
@@ -1396,6 +1663,7 @@ function M:showCharacterDetails(character, opts)
     end
 
     local close_btn = {
+        id = "xray_close",
         text = self.loc:t("close") or "Close",
         is_enter_default = true,
         callback = function()
@@ -1404,36 +1672,7 @@ function M:showCharacterDetails(character, opts)
         end,
     }
 
-    local read_more_btn = nil
-    if is_truncated then
-        read_more_btn = {
-            text = self.loc:t("read_more") or "Read More",
-            keep_menu_open = true,
-            callback = function()
-                local TextViewer = require("ui/widget/textviewer")
-                local char_name = ((self.getDisplayName and self:getDisplayName(character)) or character.name) or "???"
-                local full_text = char_name .. "\n"
-                if #attrs > 0 then
-                    full_text = full_text .. table.concat(attrs, " | ") .. "\n"
-                end
-                if #meaningful_aliases > 0 then
-                    full_text = full_text .. (self.loc:t("label_aliases") or "Aliases") .. ": " .. table.concat(meaningful_aliases, ", ") .. "\n"
-                end
-                full_text = full_text .. "\n" .. resolved_desc
-                if character.ai_reasoning then
-                    full_text = full_text .. "\n\n[" .. (self.loc:t("label_reasoning") or "AI Reasoning") .. "]\n" .. character.ai_reasoning
-                end
-                local viewer = TextViewer:new{
-                    modal = true,
-                    title = char_name,
-                    text = full_text,
-                }
-                UIManager:show(viewer)
-            end,
-        }
-    end
-
-    local buttons = formatDialogButtons(action_btns, close_btn, read_more_btn)
+    local buttons = formatDialogButtons(action_btns, close_btn)
     if self.addEntryButtons then self:addEntryButtons(buttons, character, opts) end
 
     self.active_details_dialog = ButtonDialog:new{
@@ -1481,21 +1720,22 @@ function M:showLocationDetails(loc_item, opts)
         desc = (first_hist and first_hist.description) or loc_item.description or ""
     end
     desc = SeriesManager.displaySeriesDescription(desc, self.loc)
-    local display_desc = desc
-    local is_truncated = false
-    if desc and desc ~= "" then
-        display_desc, is_truncated = _getTruncatedText(desc, 450, 500)
-        if is_truncated then
-            local last_space = display_desc:match("^.*()%s")
-            if last_space then
-                display_desc = display_desc:sub(1, last_space - 1)
-            end
-            display_desc = display_desc .. " ..."
-        end
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
+    local sheet_location = {}
+    for k, v in pairs(loc_item) do sheet_location[k] = v end
+    if desc and desc ~= "" and desc ~= "---" then sheet_location.description = desc end
+    Sheet.appendFields(vg_components, Sheet.fieldsFor(self, sheet_location, "location"), {
+        width = title_group_width,
+        align = align,
+        label_face = Font:getFace("cfont", fs_small),
+        value_face = Font:getFace("cfont", fs),
+        gap = math.max(6, math.floor(fs * 0.3)),
+    })
+    local wiki_action = self.placeWikipediaAction and self.placeWikipediaAction(self, loc_item)
+    if wiki_action == "message" then
         table.insert(vg_components, TextBoxWidget:new{
-            text = display_desc,
-            face = Font:getFace("cfont", fs),
+            text = (self.loc and self.loc:t("places_start_companion"))
+                or "Start the companion to see more details.",
+            face = Font:getFace("cfont", fs_small),
             width = title_group_width,
             alignment = align,
         })
@@ -1503,6 +1743,7 @@ function M:showLocationDetails(loc_item, opts)
 
     local vg = VerticalGroup:new(vg_components)
     vg.not_focusable = true
+    vg = Sheet.fitHeight(vg, title_group_width)
 
     local linked_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.linked_entries_enabled ~= false
     local related = linked_enabled and self:findRelatedEntities(desc, loc_item.name, loc_item) or {}
@@ -1513,6 +1754,20 @@ function M:showLocationDetails(loc_item, opts)
                     or (loc_item.states and #loc_item.states > 1) or (loc_item.history and #loc_item.history > 1))
 
     local action_btns = {}
+    if wiki_action == "button" and self.openPlaceWikipedia then
+        table.insert(action_btns, {
+            text = (self.loc and self.loc:t("places_open_wikipedia")) or "Wikipedia",
+            callback = function()
+                if self.active_details_dialog then
+                    UIManager:close(self.active_details_dialog)
+                    self.active_details_dialog = nil
+                end
+                UIManager:nextTick(function()
+                    self:openPlaceWikipedia(loc_item)
+                end)
+            end,
+        })
+    end
     if has_evo and self.showPastEvolution then
         table.insert(action_btns, {
             text = self.loc:t("past_evolution") or "Story Arc",
@@ -1556,6 +1811,7 @@ function M:showLocationDetails(loc_item, opts)
     end
 
     local close_btn = {
+        id = "xray_close",
         text = self.loc:t("close") or "Close",
         is_enter_default = true,
         callback = function()
@@ -1564,26 +1820,7 @@ function M:showLocationDetails(loc_item, opts)
         end,
     }
 
-    local read_more_btn = nil
-    if is_truncated then
-        read_more_btn = {
-            text = self.loc:t("read_more") or "Read More",
-            keep_menu_open = true,
-            callback = function()
-                local TextViewer = require("ui/widget/textviewer")
-                local loc_name = ((self.getDisplayName and self:getDisplayName(loc_item)) or loc_item.name) or "???"
-                local full_text = loc_name .. "\n\n" .. desc
-                local viewer = TextViewer:new{
-                    modal = true,
-                    title = loc_name,
-                    text = full_text,
-                }
-                UIManager:show(viewer)
-            end,
-        }
-    end
-
-    local buttons = formatDialogButtons(action_btns, close_btn, read_more_btn)
+    local buttons = formatDialogButtons(action_btns, close_btn)
     if self.addEntryButtons then self:addEntryButtons(buttons, loc_item, opts) end
 
     self.active_details_dialog = ButtonDialog:new{
@@ -1624,71 +1861,24 @@ function M:showTermDetails(term, opts)
         alignment = align,
     })
 
-    -- 2. Aliases (with label, if present)
-    local meaningful_aliases = {}
-    local term_aliases = self.getUnlockedAliases and self:getUnlockedAliases(term) or term.aliases
-    if term_aliases and type(term_aliases) == "table" and #term_aliases > 0 then
-        local name_lower = (((self.getDisplayName and self:getDisplayName(term)) or term.name) or ""):lower()
-        for _, alias in ipairs(term_aliases) do
-            local al_lower = tostring(alias):lower()
-            if #al_lower > 1 and not name_lower:find(al_lower, 1, true) then
-                table.insert(meaningful_aliases, alias)
-            end
-        end
-    end
-    if #meaningful_aliases > 0 then
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = (self.loc:t("label_aliases") or "ALIASES") .. ": " .. table.concat(meaningful_aliases, ", "),
-            face = Font:getFace("cfont", fs_small),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
-
-    -- 3. Combined attributes
-    local attrs = {}
-    if term.expanded and term.expanded ~= "" and term.expanded ~= term.name then
-        table.insert(attrs, term.expanded)
-    end
-    if term.category and term.category ~= "" then
-        table.insert(attrs, term.category)
-    end
-    if #attrs > 0 then
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = table.concat(attrs, " | "),
-            face = Font:getFace("cfont", fs_small),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
-
-    -- 4. Definition (no label)
     local resolved_definition = self:resolveDescriptionForPage(term)
     if not resolved_definition or resolved_definition == "---" then
         resolved_definition = term.definition
     end
     resolved_definition = SeriesManager.displaySeriesDescription(resolved_definition, self.loc)
-    local display_definition = resolved_definition
-    local is_truncated = false
+    local sheet_term = {}
+    for k, v in pairs(term) do sheet_term[k] = v end
     if resolved_definition and resolved_definition ~= "" and resolved_definition ~= "---" then
-        display_definition, is_truncated = _getTruncatedText(resolved_definition, 450, 500)
-        if is_truncated then
-            local last_space = display_definition:match("^.*()%s")
-            if last_space then
-                display_definition = display_definition:sub(1, last_space - 1)
-            end
-            display_definition = display_definition .. " ..."
-        end
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = display_definition,
-            face = Font:getFace("cfont", fs),
-            width = title_group_width,
-            alignment = align,
-        })
+        sheet_term.definition = resolved_definition
+        sheet_term.description = resolved_definition
     end
+    Sheet.appendFields(vg_components, Sheet.fieldsFor(self, sheet_term, "term"), {
+        width = title_group_width,
+        align = align,
+        label_face = Font:getFace("cfont", fs_small),
+        value_face = Font:getFace("cfont", fs),
+        gap = math.max(6, math.floor(fs * 0.3)),
+    })
 
     -- 5. Low confidence warning
     if opts and opts.low_confidence then
@@ -1705,6 +1895,7 @@ function M:showTermDetails(term, opts)
 
     local vg = VerticalGroup:new(vg_components)
     vg.not_focusable = true
+    vg = Sheet.fitHeight(vg, title_group_width)
 
     local linked_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.linked_entries_enabled ~= false
     local related = linked_enabled and self:findRelatedEntities(term.definition or "", term.name, term) or {}
@@ -1772,6 +1963,7 @@ function M:showTermDetails(term, opts)
     end
 
     local close_btn = {
+        id = "xray_close",
         text = self.loc:t("close") or "Close",
         is_enter_default = true,
         callback = function()
@@ -1780,33 +1972,7 @@ function M:showTermDetails(term, opts)
         end,
     }
 
-    local read_more_btn = nil
-    if is_truncated then
-        read_more_btn = {
-            text = self.loc:t("read_more") or "Read More",
-            keep_menu_open = true,
-            callback = function()
-                local TextViewer = require("ui/widget/textviewer")
-                local term_name = ((self.getDisplayName and self:getDisplayName(term)) or term.name) or "???"
-                local full_text = term_name .. "\n"
-                if #attrs > 0 then
-                    full_text = full_text .. table.concat(attrs, " | ") .. "\n"
-                end
-                if #meaningful_aliases > 0 then
-                    full_text = full_text .. (self.loc:t("label_aliases") or "Aliases") .. ": " .. table.concat(meaningful_aliases, ", ") .. "\n"
-                end
-                full_text = full_text .. "\n" .. resolved_definition
-                local viewer = TextViewer:new{
-                    modal = true,
-                    title = term_name,
-                    text = full_text,
-                }
-                UIManager:show(viewer)
-            end
-        }
-    end
-
-    local buttons = formatDialogButtons(action_btns, close_btn, read_more_btn)
+    local buttons = formatDialogButtons(action_btns, close_btn)
     if self.addEntryButtons then self:addEntryButtons(buttons, term, opts) end
     if opts and opts.low_confidence then
         table.insert(buttons, 1, get_relookup_row())
@@ -2271,7 +2437,7 @@ function M:startFullBookPreGeneration()
             "• Status: %s (%ds elapsed)\n",
             progress_line, batch_text, status_msg, elapsed
         )
-        local dlg_title = self.loc and self.loc:t("menu_pregenerate_book") or "Pre-generate Entire Book"
+        local dlg_title = self.loc and self.loc:t("menu_pregenerate_book") or "Scan remaining chapters of this book"
         local status_dlg
         status_dlg = ButtonDialog:new{
             modal = true,
@@ -2496,7 +2662,7 @@ function M:startFullBookPreGeneration()
         }
     end
 
-    local dlg_title = self.loc and self.loc:t("menu_pregenerate_book") or "Pre-generate Entire Book"
+    local dlg_title = self.loc and self.loc:t("menu_pregenerate_book") or "Scan remaining chapters of this book"
     confirm_dlg = ButtonDialog:new{
         modal = true,
         title = dlg_title .. "\n\n" .. prompt_text,
@@ -2778,9 +2944,9 @@ end
 function M:confirmAndRebuildXRay()
     local ButtonDialog = require("ui/widget/buttondialog")
     local dialog
-    local dlg_title = self.loc:t("rebuild_confirm_title") or "Rebuild X-Ray Data"
+    local dlg_title = self.loc:t("rebuild_confirm_title") or "Erase and rescan this book from scratch"
     local dlg_text = self.loc:t("rebuild_confirm_text")
-        or "This will discard all cached X-Ray data for this book and fetch fresh data from AI.\n\nContinue?"
+        or "This deletes this book's cached X-Ray data, then fetches it again. It does not repair the series graph.\n\nContinue?"
     dialog = ButtonDialog:new{
         title = dlg_title .. "\n\n" .. dlg_text,
         text  = dlg_text,
@@ -2790,7 +2956,7 @@ function M:confirmAndRebuildXRay()
                 callback = function() UIManager:close(dialog) end,
             },
             {
-                text = self.loc:t("rebuild_confirm_btn") or "Rebuild",
+                text = self.loc:t("rebuild_confirm_btn") or "Erase and rescan",
                 is_enter_default = true,
                 callback = function()
                     UIManager:close(dialog)
@@ -2972,7 +3138,7 @@ function M:showTimelineEventDetails(ev, opts)
     if shouldUseBottomPopup(self, opts) then
         -- Wrap the timeline event as a normalized entity for the existing popup
         local entity = {
-            name        = ev.chapter or "",
+            name        = SeriesManager.displayBookChapterLabel(ev.chapter, ev.source_book, self.loc),
             description = ev.event   or "",
             is_timeline = true,
         }
@@ -2998,43 +3164,33 @@ function M:showTimelineEventDetails(ev, opts)
 
     -- 1. Chapter title (bold)
     table.insert(vg_components, TextBoxWidget:new{
-        text      = ev.chapter or "",
+        text      = SeriesManager.displayBookChapterLabel(ev.chapter, ev.source_book, self.loc),
         face      = Font:getFace("cfont", fs),
         width     = content_width,
         bold      = true,
         alignment = align,
     })
 
-    -- 2. Event text (possibly truncated)
-    local event_text   = ev.event or ""
-    local display_text = event_text
-    local is_truncated = false
-    local TRUNCATE_AT  = 300   -- chars before we add Read More
+    local event_text = ev.event or ""
+    Sheet.appendFields(vg_components, Sheet.fieldsFor(self, {
+        timeline_event = ev,
+        is_timeline = true,
+        description = event_text,
+    }, "timeline"), {
+        width = content_width,
+        align = align,
+        label_face = Font:getFace("cfont", fs_small),
+        value_face = Font:getFace("cfont", fs),
+        gap = math.max(6, math.floor(fs * 0.3)),
+    })
 
-    display_text, is_truncated = _getTruncatedText(event_text, TRUNCATE_AT)
-    if is_truncated then
-        local last_sp = display_text:match("^.*()%s")
-        if last_sp then display_text = display_text:sub(1, last_sp - 1) end
-        display_text  = display_text .. " ..."
-    end
-
-    if event_text ~= "" then
-        table.insert(vg_components, VerticalSpan:new{
-            width = math.max(6, math.floor(fs * 0.3))
-        })
-        table.insert(vg_components, TextBoxWidget:new{
-            text      = display_text,
-            face      = Font:getFace("cfont", fs),
-            width     = content_width,
-            alignment = align,
-        })
-    end
 
     local linked_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.linked_entries_enabled ~= false
     local related = linked_enabled and self:findRelatedEntities(event_text, ev.chapter, ev) or {}
 
     local vg = VerticalGroup:new(vg_components)
     vg.not_focusable = true
+    vg = Sheet.fitHeight(vg, content_width)
 
     -- Buttons
     local buttons = {}
@@ -3049,6 +3205,7 @@ function M:showTimelineEventDetails(ev, opts)
                     end,
                 },
                 {
+                    id = "xray_close",
                     text     = self.loc:t("close") or "Close",
                     is_enter_default = true,
                     callback = function()
@@ -3064,6 +3221,7 @@ function M:showTimelineEventDetails(ev, opts)
         buttons = {
             {
                 {
+                    id = "xray_close",
                     text     = self.loc:t("close") or "Close",
                     is_enter_default = true,
                     callback = function()
@@ -3075,25 +3233,6 @@ function M:showTimelineEventDetails(ev, opts)
                 }
             }
         }
-    end
-
-    if is_truncated then
-        table.insert(buttons, 1, {
-            {
-                text           = self.loc:t("read_more") or "Read More",
-                keep_menu_open = true,
-                callback       = function()
-                    local TextViewer = require("ui/widget/textviewer")
-                    local viewer = TextViewer:new{
-                        modal     = true,
-                        title     = ev.chapter or "",
-                        text      = event_text,
-                        text_type = "book_info",
-                    }
-                    UIManager:show(viewer)
-                end,
-            }
-        })
     end
 
     if self.addTimelineButtons then self:addTimelineButtons(buttons, ev, opts) end
@@ -3136,7 +3275,6 @@ function M:showHistoricalFigureDetails(fig, opts)
         alignment = align,
     })
 
-    -- 2. Biography/Description (no label)
     local bio = self:resolveDescriptionForPage(fig)
     if not bio or bio == "" or bio == "---" then
         local first_hist = fig.history and fig.history[1]
@@ -3145,28 +3283,20 @@ function M:showHistoricalFigureDetails(fig, opts)
             or self.loc:t("msg_no_bio") or "No biography available."
     end
     bio = SeriesManager.displaySeriesDescription(bio, self.loc)
-    local display_bio = bio
-    local is_truncated = false
-    if bio and bio ~= "" then
-        display_bio, is_truncated = _getTruncatedText(bio, 450, 500)
-        if is_truncated then
-            local last_space = display_bio:match("^.*()%s")
-            if last_space then
-                display_bio = display_bio:sub(1, last_space - 1)
-            end
-            display_bio = display_bio .. " ..."
-        end
-        table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
-        table.insert(vg_components, TextBoxWidget:new{
-            text = display_bio,
-            face = Font:getFace("cfont", fs),
-            width = title_group_width,
-            alignment = align,
-        })
-    end
+    local sheet_fig = {}
+    for k, v in pairs(fig) do sheet_fig[k] = v end
+    if bio and bio ~= "" and bio ~= "---" then sheet_fig.description = bio end
+    Sheet.appendFields(vg_components, Sheet.fieldsFor(self, sheet_fig, "character"), {
+        width = title_group_width,
+        align = align,
+        label_face = Font:getFace("cfont", fs_small),
+        value_face = Font:getFace("cfont", fs),
+        gap = math.max(6, math.floor(fs * 0.3)),
+    })
 
     local vg = VerticalGroup:new(vg_components)
     vg.not_focusable = true
+    vg = Sheet.fitHeight(vg, title_group_width)
 
     local linked_enabled = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.linked_entries_enabled ~= false
     local related = linked_enabled and self:findRelatedEntities(bio, fig.name, fig) or {}
@@ -3220,6 +3350,7 @@ function M:showHistoricalFigureDetails(fig, opts)
     end
 
     local close_btn = {
+        id = "xray_close",
         text = self.loc:t("close") or "Close",
         is_enter_default = true,
         callback = function()
@@ -3228,26 +3359,7 @@ function M:showHistoricalFigureDetails(fig, opts)
         end,
     }
 
-    local read_more_btn = nil
-    if is_truncated then
-        read_more_btn = {
-            text = self.loc:t("read_more") or "Read More",
-            keep_menu_open = true,
-            callback = function()
-                local TextViewer = require("ui/widget/textviewer")
-                local fig_name = ((self.getDisplayName and self:getDisplayName(fig)) or fig.name) or "???"
-                local full_text = fig_name .. "\n\n" .. bio
-                local viewer = TextViewer:new{
-                    modal = true,
-                    title = fig_name,
-                    text = full_text,
-                }
-                UIManager:show(viewer)
-            end
-        }
-    end
-
-    local buttons = formatDialogButtons(action_btns, close_btn, read_more_btn)
+    local buttons = formatDialogButtons(action_btns, close_btn)
     if self.addEntryButtons then self:addEntryButtons(buttons, fig, opts) end
 
     self.active_details_dialog = ButtonDialog:new{
@@ -3491,7 +3603,4 @@ function M:handleUnitConversionLookup(text)
     end
     return false
 end
-
--- Manage Series UI extracted to xray_series_ui.lua
-
 return M

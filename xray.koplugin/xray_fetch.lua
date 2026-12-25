@@ -64,7 +64,8 @@ end
 -- background work. Returns false if the reader's own request is still running.
 function M:stopBackgroundAIForManualRequest()
     if self._active_ai_dialog or self._timeline_job or self._timeline_summary_job
-        or self._graph_analyze_job
+        or (self.isGraphAnalyzeActive and self:isGraphAnalyzeActive())
+        or (self._graph_analyze_job and self._graph_analyze_job.running)
         or (self.is_sequential_scan_active and self.active_sequential_is_manual) then
         return false
     end
@@ -1709,6 +1710,7 @@ function M:finalizeXRayData(final_book_data, title, author, book_text, is_update
     updated_data.book_type = self.book_type or updated_data.book_type
     updated_data.timeline = self.timeline
     updated_data.chapters_fetched = self.chapters_fetched or updated_data.chapters_fetched
+    updated_data.chapters_enriched = self.chapters_enriched or updated_data.chapters_enriched
     updated_data.author_info = self.author_info or updated_data.author_info
     updated_data.images = (self.images and #self.images > 0 and self.images) or updated_data.images or (self.book_data and self.book_data.images)
     updated_data.last_fetch_page = current_page
@@ -1764,10 +1766,17 @@ function M:finalizeXRayData(final_book_data, title, author, book_text, is_update
                 local s_setting = self.ai_helper and self.ai_helper.settings and self.ai_helper.settings.series_context_enabled
                 local already_loaded = (self.series_context_loaded or updated_data.series_context_loaded)
                 if is_update and already_loaded then
-                    -- Normal background update: series context is already merged into this book's cache.
-                    -- Skip reading the series file, scanning folders, and re-merging.
+                    -- Prior books keep growing after the first merge. Re-read their
+                    -- caches so character sheets pick up the missing earlier volumes.
+                    if self.refreshSeriesContextFromLocalPriors then
+                        self:refreshSeriesContextFromLocalPriors()
+                    end
                     self.series_context_loaded = true
                     updated_data.series_context_loaded = true
+                    updated_data.characters = self.characters
+                    updated_data.locations = self.locations
+                    updated_data.terms = self.terms
+                    updated_data.timeline = self.timeline
                 elseif s_setting ~= false and index > 1 then
                     -- Initial fetch or full non-update overwrite: check if all prior books are cached in SeriesCache
                     local cache_data = self.series_manager:loadSeriesCache(slug)
@@ -2806,10 +2815,12 @@ function M:mergeSeriesContext(cache_data, series_info, book_text, skip_save)
                                 existing_char.is_series = true
                                 existing_char.from_series = true
                                 local prefix = string.format("[From Book %s] ", SeriesManager.formatIndex(idx))
-                                local clean_desc = (new_char.description or ""):gsub("^%[From Book [%d%.]+%]%s*", "")
+                                local clean_desc = SeriesManager.currentBookText(new_char.description or "") or ""
+                                clean_desc = clean_desc:gsub("^%[From Book [%d%.]+%]%s*", "")
                                 if clean_desc ~= "" then
                                     local exist_desc = existing_char.description or ""
-                                    if not exist_desc:find(prefix, 1, true) then
+                                    if not exist_desc:find(prefix, 1, true)
+                                        and not SeriesManager.descriptionContainsSection(exist_desc, clean_desc) then
                                         if exist_desc ~= "" then
                                             existing_char.description = exist_desc .. "\n\n" .. prefix .. clean_desc
                                         else
@@ -2846,10 +2857,12 @@ function M:mergeSeriesContext(cache_data, series_info, book_text, skip_save)
                                 existing_loc.is_series = true
                                 existing_loc.from_series = true
                                 local prefix = string.format("[From Book %s] ", SeriesManager.formatIndex(idx))
-                                local clean_desc = (new_loc.description or ""):gsub("^%[From Book [%d%.]+%]%s*", "")
+                                local clean_desc = SeriesManager.currentBookText(new_loc.description or "") or ""
+                                clean_desc = clean_desc:gsub("^%[From Book [%d%.]+%]%s*", "")
                                 if clean_desc ~= "" then
                                     local exist_desc = existing_loc.description or ""
-                                    if not exist_desc:find(prefix, 1, true) then
+                                    if not exist_desc:find(prefix, 1, true)
+                                        and not SeriesManager.descriptionContainsSection(exist_desc, clean_desc) then
                                         if exist_desc ~= "" then
                                             existing_loc.description = exist_desc .. "\n\n" .. prefix .. clean_desc
                                         else
@@ -2884,10 +2897,12 @@ function M:mergeSeriesContext(cache_data, series_info, book_text, skip_save)
                                 existing_term.is_series = true
                                 existing_term.from_series = true
                                 local prefix = string.format("[From Book %s] ", SeriesManager.formatIndex(idx))
-                                local clean_def = (new_term.definition or ""):gsub("^%[From Book [%d%.]+%]%s*", "")
+                                local clean_def = SeriesManager.currentBookText(new_term.definition or new_term.description or "") or ""
+                                clean_def = clean_def:gsub("^%[From Book [%d%.]+%]%s*", "")
                                 if clean_def ~= "" then
                                     local exist_def = existing_term.definition or ""
-                                    if not exist_def:find(prefix, 1, true) then
+                                    if not exist_def:find(prefix, 1, true)
+                                        and not SeriesManager.descriptionContainsSection(exist_def, clean_def) then
                                         if exist_def ~= "" then
                                             existing_term.definition = exist_def .. "\n\n" .. prefix .. clean_def
                                         else
@@ -2941,6 +2956,18 @@ function M:mergeSeriesContext(cache_data, series_info, book_text, skip_save)
     end
     self:sortTimelineByTOC(self.timeline)
     if self.applyTimelineChoices then self:applyTimelineChoices() end
+
+    local function dedupeSeriesText(item, key)
+        if item and type(item[key]) == "string" then
+            item[key] = SeriesManager.reorderSeriesDescription(item[key])
+            if key ~= "description" and type(item.description) == "string" then
+                item.description = SeriesManager.reorderSeriesDescription(item.description)
+            end
+        end
+    end
+    for _, item in ipairs(self.characters) do dedupeSeriesText(item, "description") end
+    for _, item in ipairs(self.locations) do dedupeSeriesText(item, "description") end
+    for _, item in ipairs(self.terms) do dedupeSeriesText(item, "definition") end
 
     -- Re-sort characters by frequency against current book text if provided
     local text_for_sort = book_text or self.book_text or ""
@@ -3080,17 +3107,15 @@ function M:fetchSeriesContext(is_silent, init_wait_dialog, cancel_ref)
         local idx = book.index
         local cached_book = cache_data.books and cache_data.books[idx]
 
-        -- If missing, roster stub, non-local, or manual refresh: check local device storage first
+        -- Always re-read the book's own cache. The series cache can lag behind it.
         local has_entities = bookHasEntities(cached_book, self.series_manager)
-        if not cached_book or not has_entities or cached_book.source ~= "local_xray" or not is_silent then
-            local check_path = book.path or (cache_data.book_paths and cache_data.book_paths[idx]) or doc_file
-            local local_book = self.series_manager and self.series_manager.findLocalBookXRay and self.series_manager:findLocalBookXRay(series_info, idx, check_path, book.title, self.cache_manager, not is_silent)
-            if bookHasEntities(local_book, self.series_manager) then
-                cached_book = local_book
-                cache_data.books[idx] = local_book
-                has_entities = true
-                self:log("XRayPlugin: Series: Found local X-Ray data on device for Book " .. tostring(idx) .. ": " .. tostring(book.title))
-            end
+        local check_path = book.path or (cache_data.book_paths and cache_data.book_paths[idx]) or doc_file
+        local local_book = self.series_manager and self.series_manager.findLocalBookXRay and self.series_manager:findLocalBookXRay(series_info, idx, check_path, book.title, self.cache_manager, true)
+        if bookHasEntities(local_book, self.series_manager) then
+            cached_book = local_book
+            cache_data.books[idx] = local_book
+            has_entities = true
+            self:log("XRayPlugin: Series: Found local X-Ray data on device for Book " .. tostring(idx) .. ": " .. tostring(book.title))
         end
 
         if cached_book and has_entities then
@@ -3334,6 +3359,7 @@ function M:checkpointHorizonScan()
     cache.historical_figures = self.historical_figures or {}
     cache.timeline = self.timeline or {}
     cache.chapters_fetched = self.chapters_fetched or {}
+    cache.chapters_enriched = self.chapters_enriched or cache.chapters_enriched
     cache.author_info = self.author_info or cache.author_info
     cache.book_title = cache.book_title or (self.ui and self.ui.document and self.ui.document.getProps and self.ui.document:getProps().title)
     cache.book_author = cache.book_author or (self.ui and self.ui.document and self.ui.document.getProps and self.ui.document:getProps().authors)
@@ -4216,6 +4242,21 @@ function M:mergeSequentialChapterDelta(delta_data, chapter, chapter_idx, skip_ch
 
     if self.applyTimelineChoices then self:applyTimelineChoices() end
 
+    if self.mergeChapterRichFieldsFromDelta then
+        self:mergeChapterRichFieldsFromDelta(delta_data, chapter, chapter_idx, {
+            book_index = self.book_data and (self.book_data.series_index or self.book_data.book_index),
+        })
+    end
+    if self.applyChapterPlacesFromDelta then
+        pcall(function() self:applyChapterPlacesFromDelta(delta_data) end)
+    end
+    if self.locateRealPlaces then
+        pcall(function() self:locateRealPlaces({ silent = true }) end)
+    end
+    if self.estimateMissingBirths then
+        pcall(function() self:estimateMissingBirths({ silent = true }) end)
+    end
+
     self:log(string.format("XRayPlugin: Merged delta for '%s' (Ch. %s) -> New: [%d chars, %d locs, %d terms], Updated states: [%d chars, %d locs, %d terms], Events: %d",
         ch_title, tostring(chapter_idx), new_chars, new_locs, new_terms, updated_chars, updated_locs, updated_terms, new_events))
 
@@ -4739,10 +4780,28 @@ function M:queueSequentialChapterScan(target_chapter_indices, is_manual, on_prog
                                     target_item = target_item or batch_items[1]
                                     local resolved_idx = target_item.toc_index or target_idx or 1
                                     self:mergeSequentialChapterDelta(ch_delta, target_item, resolved_idx, true)
+                                    if self.mergeChapterDeltaRelations then
+                                        pcall(function()
+                                            self:mergeChapterDeltaRelations(ch_delta, {
+                                                chapter_index = resolved_idx,
+                                                page_hint = target_item.page,
+                                                characters = self.characters,
+                                            })
+                                        end)
+                                    end
                                 end
                             else
                                 -- Single-chapter fallback response
                                 self:mergeSequentialChapterDelta(data, batch_items[1], batch_items[1].toc_index or 1, true)
+                                if self.mergeChapterDeltaRelations then
+                                    pcall(function()
+                                        self:mergeChapterDeltaRelations(data, {
+                                            chapter_index = batch_items[1].toc_index or 1,
+                                            page_hint = batch_items[1].page,
+                                            characters = self.characters,
+                                        })
+                                    end)
+                                end
                             end
 
                             self:checkpointHorizonScan()

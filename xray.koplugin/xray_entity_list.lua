@@ -1690,26 +1690,26 @@ function EntityListOverlay:renderRow(item, content_w, row_h, is_focused, idx)
     local is_prior = (item.source == "series_prior")
 
     if is_timeline and is_prior then
-        local raw_ch = item.chapter or ""
-        local num_match, name_match = raw_ch:match("^%[?Book%s+(%d+%.?%d*)%s*:%s*(.-)%]?$")
-        local title_str = "Prior Book"
-        if num_match and name_match and name_match ~= "" then
-            title_str = string.format("Book %s: %s", num_match, name_match)
+        local SeriesManager = (p and p.series_manager) or require(plugin_path .. "xray_seriesmanager")
+        local title_str
+        if SeriesManager and SeriesManager.displayBookChapterLabel then
+            title_str = SeriesManager.displayBookChapterLabel(item.chapter, item.source_book, loc)
         else
-            local num_only = raw_ch:match("^%[?Book%s+(%d+%.?%d*)%]?$")
-            if num_only then
-                title_str = "Book " .. num_only
-            elseif item.source_book then
-                title_str = string.format("Book %s: %s", tostring(item.source_book), raw_ch:gsub("^%[", ""):gsub("%]$", ""))
-            else
-                title_str = (raw_ch ~= "") and raw_ch:gsub("^%[", ""):gsub("%]$", "") or "Prior Book"
-            end
+            local raw_ch = item.chapter or ""
+            title_str = (raw_ch ~= "") and raw_ch:gsub("^%[", ""):gsub("%]$", "") or "Prior Book"
         end
 
         local pad_left = sc(28)
         local pad_right = sc(16)
         local inner_w = content_w - pad_left - pad_right
 
+        local recap_text = "Recap"
+        if loc and loc.t then
+            local translated = loc:t("series_recap_badge")
+            if type(translated) == "string" and translated ~= "" and translated ~= "series_recap_badge" then
+                recap_text = translated
+            end
+        end
         local recap_pill = FrameContainer:new{
             padding = 0,
             padding_left = sc(6),
@@ -1720,7 +1720,7 @@ function EntityListOverlay:renderRow(item, content_w, row_h, is_focused, idx)
             radius = sc(3),
             background = Blitbuffer.Color8(220),
             TextWidget:new{
-                text = "Recap",
+                text = recap_text,
                 face = Font:getFace("cfont", 11),
                 bold = true,
                 fgcolor = Blitbuffer.Color8(60),
@@ -3181,7 +3181,20 @@ function EntityListOverlay:buildUI()
                     or (self.plugin and self.plugin.ui and self.plugin.ui.document and self.plugin.ui.document.getProps and self.plugin.ui.document:getProps())
                 local cur_book_title = (self.plugin and self.plugin.book_data and (self.plugin.book_data.book_title or self.plugin.book_data.title))
                     or (doc_props and doc_props.title)
-                local cur_header_title = (cur_book_title and cur_book_title ~= "") and ("Current Book: " .. cur_book_title) or "Current Book Timeline"
+                local function _tr(key, default)
+                    if not loc or not loc.t then return default end
+                    local res = loc:t(key)
+                    if not res or res == "" or res == key then return default end
+                    return res
+                end
+                local cur_header_title
+                if cur_book_title and cur_book_title ~= "" then
+                    local fmt = _tr("series_current_book_header", "Current Book: %s")
+                    local ok, labeled = pcall(string.format, fmt, cur_book_title)
+                    cur_header_title = (ok and labeled) or ("Current Book: " .. cur_book_title)
+                else
+                    cur_header_title = _tr("series_current_book_timeline", "Current Book Timeline")
+                end
                 table.insert(display_items, {
                     is_current_header = true,
                     title = cur_header_title,
@@ -3411,7 +3424,15 @@ function EntityListOverlay:buildUI()
                 end
             elseif it.is_current_header then
                 local cur_txt = TextWidget:new{
-                    text = it.title or "Current Book Timeline",
+                    text = it.title or ((function()
+                        if loc and loc.t then
+                            local translated = loc:t("series_current_book_timeline")
+                            if type(translated) == "string" and translated ~= "" and translated ~= "series_current_book_timeline" then
+                                return translated
+                            end
+                        end
+                        return "Current Book Timeline"
+                    end)()),
                     face = Font:getFace("cfont", 15),
                     bold = true,
                     fgcolor = Blitbuffer.COLOR_BLACK,

@@ -92,11 +92,25 @@ describe("xray_entity_edit", function()
             assert.are.equal("Close", rows[2][3].text)
         end)
 
+        it("still puts Close on its own row when the entry cannot be edited", function()
+            plugin.book_data.read_only = true
+            local rows = { { { text = "Mentions" }, { text = "Close", id = "xray_close" } } }
+            plugin:addEntryButtons(rows, plugin.characters[1])
+            assert.are.equal(2, #rows)
+            assert.are.equal("Mentions", rows[1][1].text)
+            assert.are.equal("xray_close", rows[2][1].id)
+        end)
+
         it("swaps its own icons into the built dialog", function()
-            local buttons = { xray_edit = { label_container = {} }, xray_delete = { label_container = {} } }
+            local buttons = {
+                xray_edit = { label_container = {} },
+                xray_delete = { label_container = {} },
+                xray_close = { label_container = {} },
+            }
             plugin:applyButtonIcons({ getButtonById = function(_, id) return buttons[id] end })
             assert.is_not_nil(buttons.xray_edit.label_container[1])
             assert.is_not_nil(buttons.xray_delete.label_container[1])
+            assert.is_not_nil(buttons.xray_close.label_container[1])
         end)
 
         it("makes swapped buttons icon buttons so the tap flash does not invert a missing fgcolor", function()

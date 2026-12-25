@@ -417,7 +417,10 @@ RÈGLES :
    - Pour `new_characters`, `new_locations` et `new_terms` : fournissez "first_page" (entier N du marqueur [PAGE N] où il est mentionné pour la première fois), "intro_role" (pour les personnages) et "intro_description" (1 à 2 phrases strictement limitées à ce qui est connu lors de sa première introduction à [PAGE first_page] — avec ZÉRO connaissance des rebondissements, secrets ou dénouements survenant aux pages suivantes). Fournissez également "page" (le marqueur [PAGE N] où s'applique la "description" cumulative plus complète, généralement la dernière page du chapitre).
    - Pour `character_state_updates`, `location_state_updates` et `term_state_updates` : fournissez "page" (entier N du marqueur [PAGE N] où la révélation ou transition s'achève ; NE révélez PAS de faits avant cette page).
 5. PREUVE : Fournissez une brève référence ou un extrait de citation de ce chapitre expliquant pourquoi la mise à jour a eu lieu.
-6. CHRONOLOGIE : Fournissez exactement un résumé d'événement des principales actions de l'intrigue dans ce chapitre.
+6. CHRONOLOGIE : Fournissez exactement un résumé d'événement des principales actions de l'intrigue dans ce chapitre. Ajoutez la date, le lieu et les moments de la frise si le texte les donne.
+7. RELATIONS : Extrayez les liens FAM/ASSO que CE chapitre établit entre des personnages déjà connus ou nouvellement extraits dans ce chapitre. N'inventez pas de personnes sans rapport. S'il n'y en a aucune, renvoyez "relations": [].
+8. FICHES ENRICHIES : Pour les personnages nouveaux ou déjà connus, renseignez traits physiques, traits mentaux, opinions (vues générales du personnage : politiques, émotionnelles, morales, sociales ou autres), actions décisives, phrases importantes et première mention lorsque CE chapitre les établit. Si le texte donne une date de naissance ou un âge, notez-les. Sinon, estimez une année de naissance (ABT AAAA) pour ne pas laisser la fiche vide.
+9. LIEUX ET DÉPLACEMENTS : Pour chaque lieu réel ou situable, donnez latitude, longitude, marge en kilomètres si la position est approximative, et le titre Wikipédia. Dans la frise, indiquez le lieu de chaque moment et listez les déplacements d'un lieu à un autre.
 
 FORMAT JSON REQUIS :
 {
@@ -487,7 +490,18 @@ FORMAT JSON REQUIS :
   "timeline_event": {
     "chapter": "%s",
     "event": "Résumé des événements de ce chapitre"
-  }
+  },
+  "relations": [
+    {
+      "kind": "FAM",
+      "type": "spouse",
+      "from": "Nom A",
+      "to": "Nom B",
+      "rela": "",
+      "note": "",
+      "quote": "Court extrait de ce chapitre"
+    }
+  ]
 }
 
 TEXTE DU CHAPITRE :
@@ -504,6 +518,7 @@ Pour CHAQUE chapitre du lot, identifiez :
 1. Les NOUVELLES entités introduites dans ce chapitre (personnages, lieux, termes).
 2. Les MISES À JOUR DIFFÉRENTIELLES (changements d'état) pour les entités déjà connues (issues du manifeste OU introduites dans un chapitre précédent de ce lot) SI ET SEULEMENT SI leur rôle, statut, allégeance ou condition narrative a connu une transformation substantielle et durable.
 3. ÉVÉNEMENT DE CHRONOLOGIE : Un résumé concis des principaux événements de l'intrigue survenant dans ce chapitre.
+4. RELATIONS : Liens FAM/ASSO que CE chapitre établit entre des personnages déjà connus ou nouvellement extraits dans ce chapitre. N'inventez pas de personnes sans rapport. S'il n'y en a aucune, renvoyez "relations": [].
 
 Retournez UNIQUEMENT un objet JSON valide respectant le schéma requis.
 
@@ -599,6 +614,17 @@ FORMAT JSON REQUIS :
           "change": "Une courte phrase précisant ce qui a changé dans la compréhension ou l'usage",
           "description": "Définition mise à jour",
           "evidence": "Bref extrait"
+        }
+      ],
+      "relations": [
+        {
+          "kind": "FAM",
+          "type": "spouse",
+          "from": "Nom A",
+          "to": "Nom B",
+          "rela": "",
+          "note": "",
+          "quote": "Court extrait de ce chapitre"
         }
       ]
     }

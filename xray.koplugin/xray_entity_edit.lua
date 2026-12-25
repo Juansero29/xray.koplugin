@@ -767,8 +767,10 @@ end
 
 function M:addIconRow(rows, icons)
     local last = rows[#rows]
-    if not last or #icons == 0 then return end
+    if not last then return end
+    icons = icons or {}
     local close = table.remove(last)
+    if not close then return end
     if #last == 0 then table.remove(rows) end
     table.insert(icons, close)
     table.insert(rows, icons)
@@ -781,7 +783,7 @@ function M:applyButtonIcons(dialog)
     local Screen = require("device").screen
     local source = debug.getinfo(1, "S").source or ""
     local dir = source:match("^@?(.*[/\\])") or "plugins/xray.koplugin/"
-    for id, file in pairs({ xray_edit = "edit-3.svg", xray_delete = "trash-2.svg" }) do
+    for id, file in pairs({ xray_edit = "edit-3.svg", xray_delete = "trash-2.svg", xray_close = "x.svg" }) do
         local button = dialog:getButtonById(id)
         if button and button.label_container then
             local size = Screen:scaleBySize(24)

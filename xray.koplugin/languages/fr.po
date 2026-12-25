@@ -265,6 +265,54 @@ msgstr "Fermer"
 msgid "cloud_setup_title"
 msgstr "Connexion via mobile / PC"
 
+# en-hash: 50e81ac744fdc7e86e737b31ebaa0100
+msgid "companion_export_zip"
+msgstr "Exporter le zip compagnon"
+
+# en-hash: 4c18e0b9f870f9f359773c261ee9bd51
+msgid "companion_next_token"
+msgstr "Suivant : jeton"
+
+# en-hash: f8a381398e601c31d951bde4e70ebd5e
+msgid "companion_open_live"
+msgstr "Ouvrez le compagnon en direct sur cet appareil, ou sur un téléphone/ordinateur avec la même URL à jeton.\n\nZip enregistré dans :\n%s"
+
+# en-hash: 12412bcd9f112243e933a11a133215d6
+msgid "companion_open_live_btn"
+msgstr "Ouvrir le compagnon en direct"
+
+# en-hash: d7390c9895465cdc12fce28fc5dce1bd
+msgid "companion_open_zip"
+msgstr "Un zip compagnon a été enregistré dans :\n%s\n\nOuvrez le site, puis choisissez ce zip ou le dossier KOReader de la série. La timeline s'ouvrira à votre chapitre actuel."
+
+# en-hash: 4c8538f051cec38aef65845d60cf6649
+msgid "companion_saved"
+msgstr "Serveur compagnon enregistré. Les mises à jour en direct sont activées."
+
+# en-hash: 41cb21200584b4ca40bea1a4e50f93a1
+msgid "companion_settings"
+msgstr "Serveur du compagnon en direct"
+
+# en-hash: 70f54a210c9c2ae2009b847243de5a6d
+msgid "companion_settings_hint"
+msgstr "Indiquez l'URL du serveur compagnon hébergé sur votre Mac ou un serveur personnel."
+
+# en-hash: c35d6d0011c3f31839b8ef9523645f24
+msgid "companion_share_zip"
+msgstr "Cet appareil ne peut pas ouvrir de navigateur depuis KOReader.\n\nCopiez ce zip vers un téléphone ou un ordinateur :\n%s\n\nPuis ouvrez :\n%s\net chargez le zip."
+
+# en-hash: 39307b208239b6ec2ba6d6698ee25f50
+msgid "companion_token"
+msgstr "Jeton du compagnon"
+
+# en-hash: f9f7e0aa6d7551b1ba69d695cecf8edd
+msgid "companion_token_hint"
+msgstr "Jeton affiché par le serveur local"
+
+# en-hash: 5d8384fc72a17dc8b1358c9cb6cde361
+msgid "companion_zip_saved"
+msgstr "Zip compagnon enregistré dans :\n%s"
+
 # en-hash: 3441bb13db3b069cccbba18579ae99f2
 msgid "config_default_gemini"
 msgstr "  Par défaut (Gemini)"
@@ -785,17 +833,25 @@ msgstr "Autre lien (allié, rival…)"
 msgid "graph_add_relation"
 msgstr "Ajouter une relation…"
 
-# en-hash: 8380f89565774f64796635f8c7aea941
+# en-hash: 684b061ae83ca10caf9e5509dbded6fd
 msgid "graph_analyze"
-msgstr "Analyser les relations"
+msgstr "Rattraper les relations manquantes"
 
 # en-hash: 122e72b4bdccc7d492ccb2834bd38395
 msgid "graph_analyze_busy"
 msgstr "X-Ray est occupé par une autre requête. Réessayez dans un instant."
 
-# en-hash: 378efecff02ddf619d0017c30b893683
+# en-hash: 5bd7a964a51128b4b4da445c6dfaf8e0
+msgid "graph_analyze_cancel"
+msgstr "Annuler l'analyse"
+
+# en-hash: 9e38be52780f3da4bb20a70c9c137942
+msgid "graph_analyze_cancelled"
+msgstr "X-Ray - Analyse des relations annulée."
+
+# en-hash: e0b15d5cada0e164e6662e4490d1f32b
 msgid "graph_analyze_confirm"
-msgstr "Analyser les relations entre %d personnages connus à partir du cache X-Ray actuel et du texte jusqu'à votre position de lecture ?"
+msgstr "Rattraper les relations manquantes parmi %d personnages connus en relisant les fiches en cache, en %d lot(s), jusqu'à votre position de lecture ?"
 
 # en-hash: 664511664895eb33335ff127871d18dd
 msgid "graph_analyze_done"
@@ -809,6 +865,10 @@ msgstr "Échec de l'analyse des relations : %s"
 msgid "graph_analyze_failed"
 msgstr "L'analyse des relations n'a pas pu être lue."
 
+# en-hash: 6668454082c249705309a2980d5b066d
+msgid "graph_analyze_low_memory"
+msgstr "X-Ray - Analyse des relations en pause : la mémoire de l'appareil est faible."
+
 # en-hash: 544d98dd9a900eb142f57efce8a35943
 msgid "graph_analyze_no_people"
 msgstr "Il faut au moins deux personnages visibles avant d'analyser les relations."
@@ -817,13 +877,49 @@ msgstr "Il faut au moins deux personnages visibles avant d'analyser les relation
 msgid "graph_analyze_none"
 msgstr "Aucune nouvelle relation n'a été trouvée parmi les personnages connus."
 
+# en-hash: 811cea385a0d57822f9a5a3ccfd91094
+msgid "graph_analyze_nothing_to_resume"
+msgstr "Aucune analyse des relations en pause à reprendre."
+
 # en-hash: 34a35f84d970efa1de8cc93628ae0eb7
 msgid "graph_analyze_offline"
 msgstr "L'analyse des relations nécessite une connexion et une clé API."
 
+# en-hash: 105b296a83f9c105355403f3332af50f
+msgid "graph_analyze_pause"
+msgstr "Mettre en pause"
+
+# en-hash: 298a37f584c60fb3da8b3096793b4aa8
+msgid "graph_analyze_paused"
+msgstr "X-Ray - Analyse des relations en pause"
+
+# en-hash: 0d72f9461e8f803936d0e1f89aa6e9e2
+msgid "graph_analyze_paused_dialog"
+msgstr "Vous pouvez reprendre l'analyse maintenant, ou plus tard comme suit :\n1. Touchez le haut de l'écran pour ouvrir le menu KOReader.\n2. Touchez l'onglet Outils (icône clé à molette).\n3. Touchez %s.\n4. Touchez %s.\n5. Touchez %s.\n6. Touchez %s."
+
+# en-hash: 14507d73f99b0d72817008b22dffab0d
+msgid "graph_analyze_paused_menu"
+msgstr "Analyse des relations en pause"
+
 # en-hash: 232d76ce3e70a95d90fcfdb3bad88120
 msgid "graph_analyze_progress"
 msgstr "Analyse des relations entre les personnages connus..."
+
+# en-hash: a6028fe259f2bdb1b4c56b66ea9639df
+msgid "graph_analyze_progress_batch"
+msgstr "X-Ray - Relations : lot %s/%s"
+
+# en-hash: f1cefec9e2196c672a622347f1fbc325
+msgid "graph_analyze_resume"
+msgstr "Reprendre"
+
+# en-hash: fea395f413a8861ddfaf7c1b503cebf2
+msgid "graph_analyze_resume_now"
+msgstr "Reprendre l'analyse"
+
+# en-hash: 0c77b4d686d0663daa36876921c611d6
+msgid "graph_analyze_started"
+msgstr "X-Ray - Rattrapage des relations démarré en arrière-plan."
 
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
@@ -841,17 +937,37 @@ msgstr "%s de"
 msgid "graph_asso_prompt"
 msgstr "%s est … de %s"
 
-# en-hash: b3bc8626b6a20b844bca30056ca62cd8
+# en-hash: 3df476a288a72596b5bd4f0c8129ba03
 msgid "graph_character_map"
-msgstr "Carte des personnages"
+msgstr "Voir l'arbre chronologique complet"
+
+# en-hash: c1c87d292d92fa78f6848b9ee5cbca9f
+msgid "graph_determine_ai"
+msgstr "Déterminer le lien avec l'IA"
+
+# en-hash: f576e9f8eec58892f74decae5af7f8c7
+msgid "graph_determine_ai_done"
+msgstr "Lien ajouté à partir des fiches en cache."
+
+# en-hash: 92e3e3f5c7c46655de3b5c2489efa33e
+msgid "graph_determine_ai_failed"
+msgstr "Le lien n'a pas pu être déterminé."
+
+# en-hash: f487491a404ee3e5f5717f3da438a294
+msgid "graph_determine_ai_none"
+msgstr "Le cache n'établit pas de lien réel entre ces deux personnages."
+
+# en-hash: aa93613e941a90f9514f830b24d35cc2
+msgid "graph_determine_ai_progress"
+msgstr "L'IA lit les fiches en cache pour ce lien…"
 
 # en-hash: c713ae47c3182320b4d3b33e605b91ec
 msgid "graph_export_failed"
 msgstr "Impossible d'exporter le fichier GEDCOM : %s"
 
-# en-hash: c05fc51da8dd14749e8bfefe6cd5befa
+# en-hash: 3df476a288a72596b5bd4f0c8129ba03
 msgid "graph_export_map"
-msgstr "Exporter / ouvrir la carte des personnages"
+msgstr "Voir l'arbre chronologique complet"
 
 # en-hash: 117469dd0cf16e57f6f35da0a95b64a8
 msgid "graph_import_done"
@@ -909,6 +1025,10 @@ msgstr "Personnage lié"
 msgid "graph_pick_type"
 msgstr "Comment %s est-il lié à %s ?"
 
+# en-hash: 42c7995d6ec06c0d072975e8f20d97c5
+msgid "graph_rel_sentence"
+msgstr "%s est %s de %s"
+
 # en-hash: e019fac3d48d6c41ff25b558d5c3e53e
 msgid "graph_relations_count"
 msgstr "%d relation(s)"
@@ -921,17 +1041,122 @@ msgstr "Relations"
 msgid "graph_role_child"
 msgstr "Enfant"
 
+# en-hash: 2b0cf9520521ebe2b9c24fd0449d0ad7
+msgid "graph_role_child_f"
+msgstr "fille"
+
+# en-hash: 498d3c6bfa033f6dc1be4fcc3c370aa7
+msgid "graph_role_child_m"
+msgstr "fils"
+
+# en-hash: 1b7d5726533ab525a8760351e9b5e415
+msgid "graph_role_child_n"
+msgstr "enfant"
+
+# en-hash: 73d0622855ccd08e772a7cbe7e3960c2
+msgid "graph_role_cousin_f"
+msgstr "cousine"
+
+msgid "graph_role_cousin_m"
+msgstr "cousin"
+
+msgid "graph_role_cousin_n"
+msgstr "cousin"
+
+# en-hash: 947d8911dc3c037ce14045fe3c4f9e62
+msgid "graph_role_grandchild_f"
+msgstr "petite-fille"
+
+# en-hash: fb2b3d76b990ff77d0ce32cf9753466c
+msgid "graph_role_grandchild_m"
+msgstr "petit-fils"
+
+# en-hash: 3ca5088d02dfb0fc668a0e2898ec3d93
+msgid "graph_role_grandchild_n"
+msgstr "petit-enfant"
+
+# en-hash: 95d81d92a91d9bcb752344c84577fe10
+msgid "graph_role_grandparent_f"
+msgstr "grand-mère"
+
+# en-hash: f308b616329f9b1aa7437e48e40f7bed
+msgid "graph_role_grandparent_m"
+msgstr "grand-père"
+
+# en-hash: a0a81ab87f74d307b8e51fd85048e714
+msgid "graph_role_grandparent_n"
+msgstr "grand-parent"
+
+# en-hash: 8e36e100fe6cea870ddef373e85a6a8d
+msgid "graph_role_niece_f"
+msgstr "nièce"
+
+# en-hash: 8a93b4222cf0dfb6bfc34e2428dcb25b
+msgid "graph_role_niece_m"
+msgstr "neveu"
+
+# en-hash: 47864372762b0ea0b43fe76bc86e3917
+msgid "graph_role_niece_n"
+msgstr "nièce ou neveu"
+
 # en-hash: 30269022e9d8f51beaabb52e5d0de2b7
 msgid "graph_role_parent"
 msgstr "Père/mère"
+
+# en-hash: 6ee6a213cb02554a63b1867143572e70
+msgid "graph_role_parent_f"
+msgstr "mère"
+
+# en-hash: 0de959beaa82daa7df6ef2286d071a6d
+msgid "graph_role_parent_m"
+msgstr "père"
+
+msgid "graph_role_parent_n"
+msgstr "parent"
 
 # en-hash: ba3f6a5526b54675d54123702760ddf2
 msgid "graph_role_sibling"
 msgstr "Frère ou sœur"
 
+# en-hash: daffd55e1b8020c7a60a7b6e36afb775
+msgid "graph_role_sibling_f"
+msgstr "sœur"
+
+# en-hash: e511e2a4a4b88e45e210c770b932afb7
+msgid "graph_role_sibling_m"
+msgstr "frère"
+
+# en-hash: 190dca50d2a46b53a1960d0f993c7e4a
+msgid "graph_role_sibling_n"
+msgstr "frère ou sœur"
+
 # en-hash: 784c01f6b735be57175e2f438297c741
 msgid "graph_role_spouse"
 msgstr "Conjoint"
+
+# en-hash: bb4694a26a39df7501f8bb8cbdd13e38
+msgid "graph_role_spouse_f"
+msgstr "épouse"
+
+# en-hash: a2d4100de5a4c446ab1f52b1bf20cd93
+msgid "graph_role_spouse_m"
+msgstr "époux"
+
+# en-hash: 70b67b91e80811b55157cb190ee85e88
+msgid "graph_role_spouse_n"
+msgstr "conjoint"
+
+# en-hash: 3824bbe9ba1e02675ee44b0ebafbcb3f
+msgid "graph_role_uncle_f"
+msgstr "tante"
+
+# en-hash: 18486728d14269ff2367eb29f9fc7aea
+msgid "graph_role_uncle_m"
+msgstr "oncle"
+
+# en-hash: f5a472bef1981ee6f5b0f49550960c40
+msgid "graph_role_uncle_n"
+msgstr "oncle ou tante"
 
 # en-hash: 12f0b11c714fefbad89784c6cdc6ee4e
 msgid "graph_share_instructions"
@@ -1057,9 +1282,21 @@ msgstr "Toutes les clés API ont été effacées."
 msgid "label_aliases"
 msgstr "ALIAS"
 
+# en-hash: e8329d2530ca7d80bb28176883186dfd
+msgid "label_birth"
+msgstr "NAISSANCE"
+
 # en-hash: e38583f3a073fa2a86a841b672aba548
 msgid "label_category"
 msgstr "CATÉGORIE"
+
+# en-hash: 6097f89e3092d4ccd249c9d479785c1f
+msgid "label_death"
+msgstr "MORT"
+
+# en-hash: dab358e6236da4144eed8e3120fd7050
+msgid "label_decisive_actions"
+msgstr "ACTIONS DÉCISIVES"
 
 # en-hash: 52f90e03a4ea208d52475028ad0250ef
 msgid "label_definition"
@@ -1073,9 +1310,17 @@ msgstr "DÉTAILS"
 msgid "label_expanded"
 msgstr "SIGNIFIE"
 
+# en-hash: 92ad7ab51e625af350938ae43dadde65
+msgid "label_first_mention"
+msgstr "PREMIÈRE MENTION"
+
 # en-hash: 62eb33fae593edd0057718fd9eac51fc
 msgid "label_gender"
 msgstr "GENRE"
+
+# en-hash: a4279a72106b5ee7543af72c55af66bd
+msgid "label_mental_traits"
+msgstr "TRAITS MENTAUX"
 
 # en-hash: ad32e604e17467fc435538334fbddf3e
 msgid "label_name"
@@ -1085,6 +1330,26 @@ msgstr "NOM"
 msgid "label_occupation"
 msgstr "PROFESSION"
 
+# en-hash: 4c8c1f15861c2e5c6f61f98f8fee814c
+msgid "label_opinions"
+msgstr "OPINIONS"
+
+# en-hash: 1f91cbb99c6960884fe85454909a4fee
+msgid "label_physical_traits"
+msgstr "TRAITS PHYSIQUES"
+
+# en-hash: 7b9cf007806ed854cd12ab800c8a982b
+msgid "label_place"
+msgstr "LIEU"
+
+# en-hash: 4c8c1f15861c2e5c6f61f98f8fee814c
+msgid "label_political_opinions"
+msgstr "Opinions"
+
+# en-hash: c9a28e7f0dbc3ed20a161351c4f29a7b
+msgid "label_quotes"
+msgstr "PHRASES"
+
 # en-hash: b18ca8e369fbeb06248c9947898d7a9d
 msgid "label_reasoning"
 msgstr "RÉFLEXION IA"
@@ -1092,6 +1357,14 @@ msgstr "RÉFLEXION IA"
 # en-hash: 612f9988ac7994ee666d3a59dad71b28
 msgid "label_role"
 msgstr "RÔLE"
+
+# en-hash: 5f241c8c8f985b3c51e05d39cf030f4c
+msgid "label_status"
+msgstr "STATUT"
+
+# en-hash: 4e97aeeaa8b15ca1180fcd1f3ac478d1
+msgid "label_when"
+msgstr "QUAND"
 
 # en-hash: c7f0cb0f679c956a1a39bb18f0d1ce38
 msgid "lang_follow_book"
@@ -1401,13 +1674,13 @@ msgstr "Récupérer plus de personnages"
 msgid "menu_fetch_more_terms"
 msgstr "Récupérer plus de termes"
 
-# en-hash: f0d29ae92c638538610d26014bda7269
+# en-hash: 874eac219efd492e880b0d04b911b444
 msgid "menu_fetch_series_context"
-msgstr "Récupérer / Rafraîchir Series Context"
+msgstr "Rafraîchir le résumé des livres précédents"
 
-# en-hash: b8b0b262311d61e02603a9141ec1d8a2
+# en-hash: 93e404d03aa36c8211558b109361bc21
 msgid "menu_fetch_xray"
-msgstr "Récupérer les données X-Ray"
+msgstr "Récupérer les personnages de ce livre"
 
 # en-hash: 7cf395303ce3665a9834721d4b748e4b
 msgid "menu_frequency"
@@ -1432,6 +1705,10 @@ msgstr "Langue"
 # en-hash: 1e1459fdaf8dd012ccee18d64ebf8fe7
 msgid "menu_linked_entries_settings"
 msgstr "Paramètres des entrées liées"
+
+# en-hash: 4d860ff8aa9a9fafe4fd18c9233c7f8a
+msgid "menu_locate_places"
+msgstr "Localiser les lieux réels"
 
 # en-hash: eebd338ddbd547e41e4a1296de82963a
 msgid "menu_locations"
@@ -1461,9 +1738,9 @@ msgstr "Taille de police des popups"
 msgid "menu_prefetch_horizon"
 msgstr "Horizon de préchargement (lecteurs hors-ligne)"
 
-# en-hash: 523ae7a3cffca13a26ef27ca7f45b5a3
+# en-hash: c204df81b5dcc672341c0bcc28e8ac54
 msgid "menu_pregenerate_book"
-msgstr "Pré-générer tout le livre"
+msgstr "Scanner les chapitres restants de ce livre"
 
 # en-hash: f0e87a49b3cb82e4faabd5fc3729e8e8
 msgid "menu_primary_ai_model"
@@ -1473,13 +1750,21 @@ msgstr "Modèle IA principal"
 msgid "menu_reasoning_effort"
 msgstr "Effort de raisonnement IA"
 
-# en-hash: e6715670e7b8c78618954705045a1599
+# en-hash: 4ec701bbcf105190abbbf92cf8ec8cd6
 msgid "menu_rebuild_xray"
-msgstr "Reconstruire les données X-Ray (nouvelle récup.)"
+msgstr "Effacer et rescanner ce livre depuis le début"
+
+# en-hash: 44b589a9063dc1299c738dd544095154
+msgid "menu_scan_help"
+msgstr "Quand utiliser ces actions"
 
 # en-hash: 3e8a42af68c64edd3ce4f9d3d4da0147
 msgid "menu_secondary_ai_model"
 msgstr "Modèle IA secondaire"
+
+# en-hash: 9d948e617b083222afc868add2f50ec2
+msgid "menu_series"
+msgstr "Série"
 
 # en-hash: 18f3f323b19a809e90e381568c5acb51
 msgid "menu_series_context"
@@ -1513,6 +1798,10 @@ msgstr "Glossaire"
 msgid "menu_test_key"
 msgstr "Tester la connexion"
 
+# en-hash: 18419b25d6d6f48078182e9e7f5fc9eb
+msgid "menu_this_book"
+msgstr "Ce livre"
+
 # en-hash: 3d1f92a565d3b1a61880236e33c49bf3
 msgid "menu_timeline"
 msgstr "Chronologie"
@@ -1533,9 +1822,9 @@ msgstr "Catégories d'unités"
 msgid "menu_unit_converter"
 msgstr "Convertisseur d'unités"
 
-# en-hash: f55a01bb8237586887c0f4f6c7a56131
+# en-hash: ad4fb24e2fee3e8e555ecac2f22f8b8b
 msgid "menu_update_xray"
-msgstr "Mettre à jour les données X-Ray (Fusion)"
+msgstr "Mettre à jour ce livre avec les pages nouvellement lues"
 
 # en-hash: 5f67980bfad5601276847f8b2f74cd19
 msgid "menu_validate_all_keys"
@@ -1753,6 +2042,32 @@ msgstr "Liste"
 msgid "picker_no_books_found"
 msgstr "Aucun fichier de livre trouvé dans ce dossier."
 
+# en-hash: 67c078ea6bb789c79268e90225e12362
+msgid "places_locate_done"
+msgstr "Lieux localisés : %d sur %d."
+
+# en-hash: fd6cb5643d41bf9f9748b717fbadb779
+msgid "places_locate_failed"
+msgstr "La localisation des lieux a échoué : %s"
+
+# en-hash: 4301cdedc5e554d3c48fb43f93789d99
+msgid "places_locate_no_ai"
+msgstr "L’IA n’est pas disponible pour localiser les lieux."
+
+# en-hash: f9a734047934826f578e53f6139c1cd5
+msgid "places_locate_none"
+msgstr "Tous les lieux ont déjà été vérifiés."
+
+# en-hash: d0e25957ebec5b74fc9379d23e499a60
+msgid "places_locate_progress"
+msgstr "Recherche des lieux… %d / %d"
+
+msgid "places_open_wikipedia"
+msgstr "Wikipédia"
+
+msgid "places_start_companion"
+msgstr "Démarrez le compagnon pour voir plus de détails."
+
 # en-hash: d87f433b237815fa419a2ac953956c54
 msgid "plugin_description"
 msgstr "Transformez votre expérience de lecture avec l'analyse de livre assistée par l'IA, tout comme Amazon Kindle X-Ray !"
@@ -1801,9 +2116,9 @@ msgstr "Tous les chapitres sont déjà à jour."
 msgid "pregeneration_complete"
 msgstr "Pré-génération terminée !"
 
-# en-hash: b81790e75b057df58035bbf6a562fdd9
+# en-hash: c998577ee5c9ed92604baefbeff8c9dd
 msgid "pregeneration_progress"
-msgstr "Pré-génération de X-Ray : Chapitre %d sur %d..."
+msgstr "Scan de ce livre : chapitre %d sur %d..."
 
 # en-hash: ce0e3b3cdea867bfaf5f6690cc447817
 msgid "pregeneration_started"
@@ -1820,10 +2135,6 @@ msgstr "Préc."
 # en-hash: 136dbfc383f7b6799dbdcb4b37c65d13
 msgid "quick_menu_title"
 msgstr "Menu rapide X-Ray"
-
-# en-hash: decbe415d8accca7c2c16d48a79ee934
-msgid "read_more"
-msgstr "Lire la suite"
 
 # en-hash: fffcb4d1e12c96b2f571f77ad25878b8
 msgid "reason"
@@ -1849,17 +2160,17 @@ msgstr "Moyen"
 msgid "reasoning_unset"
 msgstr "Non défini (Par défaut)"
 
-# en-hash: 1c6aac0280240c97962b30423f1f852b
+# en-hash: c3f2b462e193cb3f7f76c78cad88a835
 msgid "rebuild_confirm_btn"
-msgstr "Reconstruire"
+msgstr "Effacer et rescanner"
 
-# en-hash: 0b9d064b6a4725acbe72220a8b042acc
+# en-hash: e9c67f7281cedc0d0e2d074e562d5e98
 msgid "rebuild_confirm_text"
-msgstr "Cela supprimera toutes les données X-Ray en cache pour ce livre et récupérera des données fraîches depuis l'IA.\n\nContinuer ?"
+msgstr "Cela supprime les données X-Ray en cache de ce livre, puis les récupère à nouveau. Cela ne répare pas le graphe de la série.\n\nContinuer ?"
 
-# en-hash: 28d57012d4eada5bfcadc8447e1550ea
+# en-hash: 4ec701bbcf105190abbbf92cf8ec8cd6
 msgid "rebuild_confirm_title"
-msgstr "Reconstruire les données X-Ray"
+msgstr "Effacer et rescanner ce livre depuis le début"
 
 # en-hash: 445b8eff716a54c54a3cf94b2297637c
 msgid "rebuild_done"
@@ -1929,6 +2240,10 @@ msgstr "Vérifier"
 msgid "save"
 msgstr "Enregistrer"
 
+# en-hash: 60002e295b106280f9b0531eb52d7d16
+msgid "scan_actions_help"
+msgstr "Utilisez ces actions pour des tâches différentes.\n\nCe livre\n• Récupérer les personnages de ce livre : première extraction du livre ouvert.\n• Mettre à jour ce livre avec les pages nouvellement lues : ajouter ce que vous avez lu depuis la dernière récupération. Les données existantes sont conservées.\n• Scanner les chapitres restants de ce livre : scan en arrière-plan de ce livre seulement, jusqu'à la fin ou la plage choisie.\n\nSérie\n• Scanner les autres livres de la série : lire les tomes précédents en arrière-plan et remplir leurs caches. Un scan terminé reconstruit le graphe de la série. Après un scan qui enrichit, les relations manquantes sont rattrapées automatiquement. L'écran de lancement a une case à cocher pour désactiver cela.\n• Rattraper les relations manquantes : ne relit pas le texte des livres. À utiliser seulement quand les personnages sont déjà en cache mais que les liens familiaux ou autres manquent.\n• Voir l'arbre chronologique complet / Serveur du compagnon en direct : afficher le graphe de la série. Ces actions ne scannent pas.\n\nMaintenance\n• Effacer et rescanner ce livre depuis le début : supprime le cache de ce livre, puis le récupère à nouveau. Ne pas utiliser cette action pour réparer un graphe de série."
+
 # en-hash: a12a857b86629c9548467e16d6b5f0ba
 msgid "scope_correction"
 msgstr "Correction (livre entier)"
@@ -1969,25 +2284,41 @@ msgstr "Rechercher des termes"
 msgid "series_ask_later_msg"
 msgstr "Récapitulatif de série reporté. Nous vous redemanderons lors de l'ouverture/reprise de ce livre."
 
+# en-hash: 8ba49083967fce2e3fe4eed95495ad21
+msgid "series_book_n"
+msgstr "Livre %s"
+
+# en-hash: ee4c2501addcd5a833241f28c7f7818a
+msgid "series_book_n_title"
+msgstr "Livre %s : %s"
+
 # en-hash: ca2f917dc09a99bc7b63ada86cabdfa4
 msgid "series_cache_cleared"
 msgstr "Cache de série vidé pour '%s'."
 
-# en-hash: c69ce70b393414a1cdee677a96a195e4
+# en-hash: ac3b35976900094783863e5abca9c8b6
 msgid "series_context_enabled_toggle"
-msgstr "Activer Series Context"
+msgstr "Activer le résumé des livres précédents"
 
 # en-hash: cfd20c079f624acba218200220eb4a10
 msgid "series_context_loaded"
 msgstr "Series context chargé (%d livres précédents)."
 
-# en-hash: 167442e30a87a00e4f109ca2361ec53a
+# en-hash: ae61a7babcde8d389067bc66d88af46b
 msgid "series_context_prompt_text"
-msgstr "Il semble s'agir du Livre %d de '%s'. Charger un résumé des %d livre(s) précédent(s) ?\n\n(Vous pouvez désactiver cela dans Paramètres → Contexte de la série)"
+msgstr "Il semble s'agir du Livre %d de '%s'. Charger un résumé des %d livre(s) précédent(s) ?\n\n(Vous pouvez désactiver cela dans X-Ray → Série)"
 
 # en-hash: 577a96abeeaa42e4748d2189f746a05b
 msgid "series_context_prompt_title"
 msgstr "Série détectée"
+
+# en-hash: 7e8d50ff033b1565fc29ac2f054aee63
+msgid "series_current_book_header"
+msgstr "Livre actuel : %s"
+
+# en-hash: 8ce1978e7d28982555442643628e5409
+msgid "series_current_book_timeline"
+msgstr "Chronologie du livre actuel"
 
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
@@ -2005,6 +2336,10 @@ msgstr "Le sélecteur de fichiers n'est pas disponible sur cet appareil."
 msgid "series_no_prior_detected"
 msgstr "Aucun livre précédent détecté pour cette série."
 
+# en-hash: 2f499e41ee075e8cd715260a891bd36a
+msgid "series_prior_book"
+msgstr "Livre précédent"
+
 # en-hash: 4492f89a70cb73291167d53d07868ebc
 msgid "series_prior_books_header"
 msgstr "── Livres précédents ──"
@@ -2013,93 +2348,171 @@ msgstr "── Livres précédents ──"
 msgid "series_prior_label"
 msgstr "[Précédent]"
 
+# en-hash: 8912c5512db9003e5c8ce07b7ff36a88
+msgid "series_recap_badge"
+msgstr "Récap."
+
+# en-hash: 60bc84ab56149f5a87369c0e922cedcf
+msgid "series_scan_analyze_chained"
+msgstr "X-Ray - Scan de la série terminé. Rattrapage des relations manquantes en arrière-plan."
+
+# en-hash: 684b061ae83ca10caf9e5509dbded6fd
 msgid "series_scan_analyze_now"
-msgstr "Analyser les relations"
+msgstr "Rattraper les relations manquantes"
 
+# en-hash: 43e896cc49890231fabac355bf009333
 msgid "series_scan_analyze_offer"
-msgstr "Scan terminé. Analyser maintenant les relations entre les personnages connus ?"
+msgstr "Scan terminé. Rattraper maintenant les relations manquantes entre les personnages connus ?"
 
+# en-hash: b6a9bca31bec23e18f58d6e54b1e8556
 msgid "series_scan_book_start"
 msgstr "%s\nCommencer à : %s"
 
-msgid "series_scan_busy_pregenerate"
-msgstr "Un scan de série est en cours. Mettez-le en pause avant de pré-générer ce livre."
+# en-hash: f81c9b2d83385f794b724d8a01323b03
+msgid "series_scan_book_start_enrich"
+msgstr "%s\nEnrichir à partir de : %s"
 
+# en-hash: 8ab5ff4a10bcaeb634010839acdf1d36
+msgid "series_scan_busy_pregenerate"
+msgstr "Un scan de série est en cours. Mettez-le en pause avant de scanner les chapitres restants de ce livre."
+
+# en-hash: 99239f7342e3e5ed57533229bdd2ba42
 msgid "series_scan_cancel"
 msgstr "Annuler le scan"
 
+# en-hash: 74af28ed135b77558760261ae0982b99
 msgid "series_scan_cancelled"
-msgstr "Scan de la série annulé."
+msgstr "X-Ray - Scan de la série annulé."
 
+# en-hash: f25b857eecf378c060d9aa99d48aa4d2
 msgid "series_scan_change_start"
 msgstr "Choisir un autre chapitre"
 
+# en-hash: 394c344a7df3beef55c5aa4a9dcee3d4
 msgid "series_scan_continue"
 msgstr "Continuer avec les livres sélectionnés"
 
+# en-hash: c2e8e070ce89b6ac25f9156e8a31278a
 msgid "series_scan_current"
 msgstr "(en cours)"
 
+# en-hash: a5d8f6a3c337c24dcd2c15db575d7557
 msgid "series_scan_done"
-msgstr "Scan de la série terminé."
+msgstr "X-Ray - Scan de la série terminé."
 
+# en-hash: 41e883c3bceaf34d2a96b45a0874a327
 msgid "series_scan_error"
-msgstr "Scan de la série interrompu : %s"
+msgstr "X-Ray - Scan de la série interrompu : %s"
 
+# en-hash: 61057a0c84605444201929bdd72014f0
 msgid "series_scan_later"
 msgstr "Plus tard"
 
+# en-hash: 87fc2d2d53f3bfdf5e7cc4a346590615
 msgid "series_scan_low_memory"
-msgstr "Scan de la série en pause : mémoire insuffisante."
+msgstr "X-Ray - Scan de la série en pause : mémoire insuffisante."
 
+# en-hash: 325511d09ceccffd8ae704fd26523f9b
 msgid "series_scan_menu"
-msgstr "Scanner des livres de la série"
+msgstr "Scanner les autres livres de la série"
 
+# en-hash: 4d83a5e36406ae0e4a366cf087e1250f
+msgid "series_scan_mode_enrich"
+msgstr "Enrichir les chapitres déjà en cache"
+
+# en-hash: 4668920da0835b0816ec4ff3d02caf51
+msgid "series_scan_mode_skip"
+msgstr "Ignorer les chapitres déjà complets"
+
+# en-hash: 7c81873750ddd08edc469c1d19136905
+msgid "series_scan_mode_title"
+msgstr "Comment traiter les chapitres déjà scannés ?\n\nEnrichir (recommandé) : relire en arrière-plan les chapitres déjà en cache, conserver les personnages existants, et ajouter les relations manquantes ainsi que les fiches enrichies.\nIgnorer : laisser inchangés les chapitres déjà complets."
+
+# en-hash: f035eb9f8fe345ed8dafeb19aadfe870
 msgid "series_scan_no_books"
 msgstr "Aucun livre de la série sélectionné."
 
+# en-hash: 0a274d44f6ca8c0dfd10a62980a045d0
 msgid "series_scan_none_found"
 msgstr "Aucun livre de la série n'a été trouvé sur cet appareil."
 
+# en-hash: 417e68ae0c3778991eabfc8852ad53fe
 msgid "series_scan_nothing_to_resume"
 msgstr "Aucun scan de série en pause à reprendre."
 
+# en-hash: e21b1bb4c0b2afd94e0e9d9f44e3d497
 msgid "series_scan_open_failed"
 msgstr "Impossible d'ouvrir %s : %s"
 
+# en-hash: 105b296a83f9c105355403f3332af50f
 msgid "series_scan_pause"
 msgstr "Mettre en pause"
 
+# en-hash: cd3de1b5d0c542212740fdff11693990
 msgid "series_scan_paused"
-msgstr "Scan de la série en pause."
+msgstr "X-Ray - Scan de la série en pause"
 
+# en-hash: c4c7ad652953699ee9f9d5759348d461
+msgid "series_scan_paused_dialog"
+msgstr "Vous pouvez reprendre le scan maintenant, ou plus tard comme suit :\n1. Touchez le haut de l'écran pour ouvrir le menu KOReader.\n2. Touchez l'onglet Outils (icône clé à molette).\n3. Touchez %s.\n4. Touchez %s.\n5. Touchez %s.\n6. Touchez %s."
+
+# en-hash: c5daba401178e28ae8693189d54f5dd6
 msgid "series_scan_paused_menu"
 msgstr "Scan de la série en pause"
 
+# en-hash: 4c15b7819ac037a7f4409553482d3049
 msgid "series_scan_pick_books"
 msgstr "Choisir les livres de la série à scanner"
 
+# en-hash: 39f138854c10fb4d088d27ff588b6448
 msgid "series_scan_pick_start"
 msgstr "Chapitre de départ pour %s"
 
+# en-hash: c7789d478bc572ad4d97f50d44b4b19e
 msgid "series_scan_progress"
-msgstr "Scan série : tome %s, chapitre %s/%s"
+msgstr "X-Ray - Scan série : tome %s, chapitre %s/%s"
 
+# en-hash: f1cefec9e2196c672a622347f1fbc325
 msgid "series_scan_resume"
 msgstr "Reprendre"
 
+# en-hash: ba4ee0d46a447a237d3b7c6ff8f155ee
 msgid "series_scan_resume_hint"
-msgstr "Un scan de série est en pause. Reprenez-le dans Contexte de la série."
+msgstr "Un scan de série est en pause. Reprenez-le dans X-Ray → Série."
 
+# en-hash: c43decb8db09f8b490c29223091b11c5
+msgid "series_scan_resume_scan"
+msgstr "Reprendre le scan"
+
+# en-hash: ef5d7bf6d3aa95f29f9dfca9c925a3dc
 msgid "series_scan_review"
 msgstr "Scanner ces livres en arrière-plan ?"
 
+# en-hash: af66b9d9724c1127bd3f5965f798810c
+msgid "series_scan_review_enrich"
+msgstr "Les chapitres déjà en cache seront relus en arrière-plan. Les personnages existants sont conservés ; les relations manquantes et les champs enrichis sont ajoutés."
+
+# en-hash: 742d342a8ea18fe88adf3586c6cc6fa6
+msgid "series_scan_review_skip"
+msgstr "Les chapitres déjà complets seront ignorés."
+
+# en-hash: d474211d307d04b24cd1c6cab00986ab
+msgid "series_scan_review_then_analyze"
+msgstr "Quand le scan se termine, les relations manquantes seront rattrapées en arrière-plan."
+
+# en-hash: d1ad64353a1c9b3ce2de6ff14d189665
 msgid "series_scan_start"
 msgstr "Démarrer le scan"
 
+# en-hash: 852b93d33d2e31a0070d02a6b53c8f56
 msgid "series_scan_started"
-msgstr "Scan de la série démarré en arrière-plan."
+msgstr "X-Ray - Scan de la série démarré en arrière-plan."
 
+# en-hash: 0a72d4a65fd040b26888c67d1ce3f72c
+msgid "series_scan_then_analyze_checkbox"
+msgstr "Rattraper les relations manquantes à la fin du scan"
+
+# en-hash: 11dc9a7915580f770d3a144d165a580a
 msgid "series_scan_use_default"
 msgstr "Utiliser ce chapitre de départ"
 

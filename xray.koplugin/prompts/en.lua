@@ -403,7 +403,10 @@ RULES:
    - For `new_characters`, `new_locations`, and `new_terms`: provide "first_page" (integer N from the [PAGE N] marker where first mentioned), "intro_role" (for characters), and "intro_description" (1-2 sentences strictly limited to what is known upon their first introduction at [PAGE first_page]—with ZERO knowledge of later twists, secrets, or outcomes occurring on later pages). Also provide "page" (the [PAGE N] marker where the fuller cumulative "description" applies, typically the chapter's final page).
    - For `character_state_updates`, `location_state_updates`, and `term_state_updates`: provide "page" (integer N from the [PAGE N] marker where the revelation/transition completes; do NOT reveal facts before this page).
 5. EVIDENCE: Provide a brief reference or quote excerpt from this chapter explaining why the update occurred.
-6. TIMELINE: Provide exactly one event summary of the main plot actions in this chapter.
+6. TIMELINE: Provide exactly one event summary of the main plot actions in this chapter. Add date, place, and frieze moments when the text gives them.
+7. RELATIONSHIPS: Extract FAM/ASSO links that THIS chapter establishes among people already known or newly extracted in this chapter. Do not invent unrelated people. If none, return "relations": [].
+8. RICHER SHEETS: For new or already-known characters, fill physical traits, mental traits, opinions (general views the character holds: political, emotional, moral, social, or other), decisive actions, important spoken phrases, and first mention when THIS chapter establishes them. If the text gives a birth date or age, record it. Otherwise estimate a birth year (ABT YYYY) so the sheet is not left empty.
+9. PLACES AND TRAVELS: For every real or placeable location, give latitude, longitude, a kilometre margin when the position is approximate, and the Wikipedia title. In the frieze, name the place of each moment and list movements from one place to another.
 
 REQUIRED JSON FORMAT:
 {
@@ -473,7 +476,18 @@ REQUIRED JSON FORMAT:
   "timeline_event": {
     "chapter": "%s",
     "event": "Summary of events in this chapter"
-  }
+  },
+  "relations": [
+    {
+      "kind": "FAM",
+      "type": "spouse",
+      "from": "Name A",
+      "to": "Name B",
+      "rela": "",
+      "note": "",
+      "quote": "Short excerpt from this chapter"
+    }
+  ]
 }
 
 CHAPTER TEXT:
@@ -489,6 +503,7 @@ For EACH chapter in the batch, identify:
 1. NEW entities introduced in that chapter (characters, locations, terms).
 2. DELTA UPDATES (state transitions) for existing known entities (from the manifest OR introduced in an earlier chapter of this batch) IF AND ONLY IF their role, status, allegiance, or narrative condition underwent a substantive, lasting transformation.
 3. TIMELINE EVENT: A concise summary of the primary plot events occurring in that chapter.
+4. RELATIONSHIPS: FAM/ASSO links that THIS chapter establishes among people already known or newly extracted in that chapter. Do not invent unrelated people. If none, return "relations": [].
 
 Output ONLY a valid JSON object matching the required schema.
 
@@ -584,6 +599,17 @@ REQUIRED JSON FORMAT:
           "change": "One short sentence naming what changed in understanding or usage",
           "description": "Updated definition",
           "evidence": "Brief excerpt"
+        }
+      ],
+      "relations": [
+        {
+          "kind": "FAM",
+          "type": "spouse",
+          "from": "Name A",
+          "to": "Name B",
+          "rela": "",
+          "note": "",
+          "quote": "Short excerpt from this chapter"
         }
       ]
     }

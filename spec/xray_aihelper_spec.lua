@@ -4,6 +4,19 @@ require("spec/spec_helper")
 describe("AIHelper", function()
     local AIHelper
 
+    it("asks chapter extraction for dense sheets and dated friezes", function()
+        local helper = require("xray_aihelper")
+        local text = helper:chapterDeltaRichFieldsInstruction(false)
+        assert.truthy(text:find("character_profiles", 1, true))
+        assert.truthy(text:find("YYYY-MM-DD", 1, true))
+        assert.truthy(text:find("birth.estimated", 1, true))
+        assert.truthy(text:find("ABT YYYY", 1, true))
+        assert.truthy(text:find("accuracy_km", 1, true))
+        assert.truthy(text:find("wikipedia_title", 1, true))
+        assert.truthy(text:find("travels", 1, true))
+        assert.truthy(text:find("3 to 7 moments", 1, true))
+    end)
+
     setup(function()
         -- Load the real module
         AIHelper = require("xray_aihelper")

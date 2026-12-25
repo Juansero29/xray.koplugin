@@ -866,4 +866,113 @@ function M:isLowerCaseWord(word)
     return first:match("%l") ~= nil
 end
 
+local LUA_RESERVED = {
+    ["and"] = true, ["break"] = true, ["do"] = true, ["else"] = true, ["elseif"] = true,
+    ["end"] = true, ["false"] = true, ["for"] = true, ["function"] = true, ["goto"] = true,
+    ["if"] = true, ["in"] = true, ["local"] = true, ["nil"] = true, ["not"] = true,
+    ["or"] = true, ["repeat"] = true, ["return"] = true, ["then"] = true, ["true"] = true,
+    ["until"] = true, ["while"] = true,
+}
+
+function M.isSafeLuaKey(key)
+    return type(key) == "string" and key:match("^[%a_][%w_]*$") ~= nil and not LUA_RESERVED[key]
+end
+
+function M.luaKeyLiteral(key)
+    if type(key) == "number" then
+        return "[" .. tostring(key) .. "]"
+    end
+    if M.isSafeLuaKey(key) then
+        return tostring(key)
+    end
+    return "[" .. string.format("%q", tostring(key)) .. "]"
+end
+
+function M.repairLuaReservedKeys(text)
+    if type(text) ~= "string" or text == "" then return text, false end
+    local changed = false
+    local function quote_if_reserved(prefix, key, eq)
+        if LUA_RESERVED[key] then
+            changed = true
+            return prefix .. "[" .. string.format("%q", key) .. "]" .. eq
+        end
+        return prefix .. key .. eq
+    end
+    local repaired = text:gsub("([\r\n])([ \t]*)([%a_][%w_]*)([ \t]*=)", function(nl, indent, key, eq)
+        return quote_if_reserved(nl .. indent, key, eq)
+    end)
+    repaired = repaired:gsub("([,{])([ \t]*)([%a_][%w_]*)([ \t]*=)", function(sep, indent, key, eq)
+        return quote_if_reserved(sep .. indent, key, eq)
+    end)
+    return repaired, changed
+end
+
+local function load_lua_table_text(text)
+    if type(text) ~= "string" or text == "" then
+        return nil, "empty lua"
+    end
+    local chunk, err
+    if loadstring then
+        chunk, err = loadstring(text)
+    elseif load then
+        chunk, err = load(text)
+    end
+    if not chunk then
+        return nil, err or "invalid lua"
+    end
+    local ok, data = pcall(chunk)
+    if ok and type(data) == "table" then
+        return data
+    end
+    return nil, data or "invalid lua"
+end
+
+function M.loadLuaTableText(text)
+    local data, err = load_lua_table_text(text)
+    if data then return data end
+    local repaired, changed = M.repairLuaReservedKeys(text)
+    if not changed then
+        return nil, err or "invalid lua"
+    end
+    return load_lua_table_text(repaired)
+end
+
+function M.loadLuaTableFile(path)
+    if not path then return nil, "missing path" end
+    local f = io.open(path, "r")
+    if not f then return nil, "unreadable" end
+    local text = f:read("*a")
+    f:close()
+
+    local data, err = load_lua_table_text(text)
+    if data then
+        return data
+    end
+
+    local repaired, changed = M.repairLuaReservedKeys(text)
+    if not changed then
+        return nil, err or "invalid lua"
+    end
+
+    local repaired_data, repair_err = load_lua_table_text(repaired)
+    if not repaired_data then
+        return nil, repair_err or err or "repair failed"
+    end
+
+    -- Persist the readable form when possible, but still return the loaded
+    -- table if the rewrite cannot replace the original file.
+    local tmp = path .. ".repair"
+    local out = io.open(tmp, "w")
+    if out then
+        out:write(repaired)
+        out:close()
+        os.remove(path)
+        local renamed = os.rename(tmp, path)
+        if not renamed then
+            os.remove(tmp)
+        end
+    end
+    return repaired_data
+end
+
 return M

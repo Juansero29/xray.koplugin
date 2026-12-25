@@ -173,6 +173,428 @@ describe("xray_series_graph", function()
         assert.are.equal("Louis X de France", roles.spouse)
         assert.are.equal("Hugues de Bouville", roles.Protector)
     end)
+
+    it("stamps chapter relation gates and skips people not yet visible", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Louis X de France", gender = "Male", visible_from = { book_index = 2, chapter_index = 1 } },
+                { name = "Clémence de Hongrie", gender = "Female", visible_from = { book_index = 2, chapter_index = 1 } },
+                { name = "Future Heir", gender = "Male", visible_from = { book_index = 2, chapter_index = 12 } },
+            },
+        }, { book_index = 2, chapter_index = 1 })
+        local stamped = store:stampChapterRelationGates({
+            { kind = "FAM", type = "spouse", from = "Clémence de Hongrie", to = "Louis X de France" },
+            { kind = "FAM", type = "parent", from = "Louis X de France", to = "Future Heir" },
+        }, { book_index = 2, chapter_index = 4 })
+        assert.are.equal(2, stamped[1].visible_from.book_index)
+        assert.are.equal(4, stamped[1].visible_from.chapter_index)
+        local stats = store:mergeAnalyzedRelations(graph, { relations = stamped }, {
+            book_index = 2, chapter_index = 4, require_visible = true,
+        })
+        assert.are.equal(1, stats.added)
+        assert.are.equal(1, stats.skipped)
+        local clemence = store:findPersonByName(graph, "Clémence de Hongrie")
+        local rels = store:listRelations(graph, clemence.id, { book_index = 2, chapter_index = 3 })
+        assert.are.equal(0, #rels)
+        rels = store:listRelations(graph, clemence.id, { book_index = 2, chapter_index = 4 })
+        assert.are.equal(1, #rels)
+    end)
+
+    it("harvests stated blood links from cached sheets, including grandparents", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                {
+                    name = "Clémence de Hongrie",
+                    gender = "Female",
+                    description = "Princesse orpheline élevée à Naples par sa grand-mère la reine Marie de Hongrie. Fille de Charles Martel de Hongrie.",
+                    aliases = { "Reine Clémence" },
+                },
+                {
+                    name = "Marie de Hongrie",
+                    gender = "Female",
+                    description = "Grand-mère maternelle de Clémence de Hongrie et ancienne belle-mère de Charles de Valois.",
+                },
+                {
+                    name = "Charles Martel de Hongrie",
+                    gender = "Male",
+                    role = "Prince défunt de Hongrie et père de Clémence",
+                    description = "Père de Clémence, prince brillant, mort de la peste.",
+                },
+                {
+                    name = "Charles de Valois",
+                    gender = "Male",
+                    description = "Oncle du roi.",
+                },
+            },
+        }, { book_index = 4 })
+        local harvested = store:harvestCacheKinship(graph, {
+            {
+                name = "Clémence de Hongrie",
+                description = "Princesse orpheline élevée à Naples par sa grand-mère la reine Marie de Hongrie. Fille de Charles Martel de Hongrie.",
+                aliases = { "Reine Clémence" },
+            },
+            {
+                name = "Marie de Hongrie",
+                description = "Grand-mère maternelle de Clémence de Hongrie et ancienne belle-mère de Charles de Valois.",
+            },
+            {
+                name = "Charles Martel de Hongrie",
+                role = "Prince défunt de Hongrie et père de Clémence",
+                description = "Père de Clémence, prince brillant, mort de la peste.",
+            },
+            { name = "Charles de Valois", description = "Oncle du roi." },
+        }, { book_index = 4, full_book = true })
+        local stats = store:mergeAnalyzedRelations(graph, { relations = harvested }, { book_index = 4, full_book = true })
+        assert.is_true((stats.added or 0) >= 2)
+        local clemence = store:findPersonByName(graph, "Clémence de Hongrie")
+        local rels = store:listRelations(graph, clemence.id, { full_book = true })
+        local roles = {}
+        for _, row in ipairs(rels) do
+            roles[row.role] = graph.people[row.other_id].name
+        end
+        assert.are.equal("Marie de Hongrie", roles.grandparent)
+        assert.are.equal("Charles Martel de Hongrie", roles.parent)
+    end)
+
+    it("keeps a grandmother visible in a later volume when the sheet gate has no book number", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                {
+                    name = "Clémence de Hongrie",
+                    description = "Princesse orpheline élevée à Naples par sa grand-mère la reine Marie de Hongrie.",
+                    visible_from = { chapter_index = 14, page_hint = 32 },
+                },
+                {
+                    name = "Marie de Hongrie",
+                    description = "Grand-mère maternelle de Clémence de Hongrie.",
+                    visible_from = { chapter_index = 14, page_hint = 32 },
+                },
+            },
+        }, { book_index = 2 })
+        local harvested = store:harvestCacheKinship(graph, {
+            {
+                name = "Clémence de Hongrie",
+                description = "Princesse orpheline élevée à Naples par sa grand-mère la reine Marie de Hongrie.",
+                visible_from = { chapter_index = 14, page_hint = 32 },
+            },
+            {
+                name = "Marie de Hongrie",
+                description = "Grand-mère maternelle de Clémence de Hongrie.",
+                visible_from = { chapter_index = 14, page_hint = 32 },
+            },
+        }, { book_index = 2, full_book = true })
+        store:mergeAnalyzedRelations(graph, { relations = harvested }, { book_index = 2, full_book = true })
+        local clemence = store:findPersonByName(graph, "Clémence de Hongrie")
+        local rels = store:listRelations(graph, clemence.id, { book_index = 4, chapter_index = 3, page = 15 })
+        local found = false
+        for _, row in ipairs(rels) do
+            if row.role == "grandparent" and graph.people[row.other_id].name == "Marie de Hongrie" then
+                found = true
+            end
+        end
+        assert.is_true(found)
+        local hidden = store:listRelations(graph, clemence.id, { book_index = 2, chapter_index = 3, page = 10 })
+        for _, row in ipairs(hidden) do
+            assert.is_not.equal("grandparent", row.role)
+        end
+    end)
+
+    it("keeps two people apart when a polluted alias stole the other person's name", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Béatrice d'Hirson", aliases = { "Béatrice", "Béatrice de Hongrie", "Dauphine de Viennois" } },
+            },
+        }, { book_index = 3 })
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Béatrice de Hongrie", aliases = { "Béatrice", "Dauphine de Viennois" }, description = "Fille de Charles Martel et sœur de Clémence de Hongrie." },
+                { name = "Charles Martel de Hongrie" },
+                { name = "Clémence de Hongrie" },
+            },
+        }, { book_index = 3 })
+        local hirson = store:findPersonByPrimaryName(graph, "Béatrice d'Hirson")
+        local hongrie = store:findPersonByPrimaryName(graph, "Béatrice de Hongrie")
+        assert.is_not_nil(hirson)
+        assert.is_not_nil(hongrie)
+        assert.are_not.equal(hirson.id, hongrie.id)
+    end)
+
+    it("does not invent blood links from a later name in the same sentence", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        local characters = {
+            { name = "Béatrice d'Hirson", description = "Nièce de Thierry d'Hirson et suivante de Mahaut d'Artois." },
+            { name = "Thierry d'Hirson" },
+            { name = "Mahaut d'Artois" },
+            { name = "Isabelle de France", description = "Fille de Philippe le Bel et épouse du roi Édouard II d'Angleterre." },
+            { name = "Philippe IV de France", aliases = { "Philippe le Bel" } },
+            { name = "Édouard II" },
+        }
+        store:feedFromBook(graph, { characters = characters }, { book_index = 4 })
+        local harvested = store:harvestCacheKinship(graph, characters, { book_index = 4, full_book = true })
+        store:mergeAnalyzedRelations(graph, { relations = harvested }, { book_index = 4, full_book = true })
+        local beatrice = store:findPersonByName(graph, "Béatrice d'Hirson")
+        local mahaut = store:findPersonByName(graph, "Mahaut d'Artois")
+        local thierry = store:findPersonByName(graph, "Thierry d'Hirson")
+        local isabelle = store:findPersonByName(graph, "Isabelle de France")
+        local philippe = store:findPersonByName(graph, "Philippe IV de France")
+        local edward = store:findPersonByName(graph, "Édouard II")
+        local function has_role(person, other, role)
+            for _, row in ipairs(store:listRelations(graph, person.id, { full_book = true })) do
+                if row.other_id == other.id and row.role == role then return true end
+            end
+            return false
+        end
+        assert.is_true(has_role(beatrice, thierry, "uncle"))
+        assert.is_false(has_role(beatrice, mahaut, "uncle"))
+        assert.is_true(has_role(isabelle, philippe, "parent"))
+        assert.is_true(has_role(isabelle, edward, "spouse"))
+        assert.is_false(has_role(isabelle, edward, "parent"))
+    end)
+
+    it("reloads a graph whose reserved key end was written bare", function()
+        local path = store:getGraphPath(slug)
+        local f = io.open(path, "w")
+        f:write("return {\n  people = { I0001 = { id = \"I0001\", name = \"Philippe IV le Bel\" } },\n  families = {},\n  associations = {},\n  chapter_narratives = {\n    [\"1:2\"] = {\n      start = \"matin\",\n      end = \"soir\",\n    },\n  },\n}\n")
+        f:close()
+        local loaded = store:load(slug)
+        assert.is_not_nil(loaded)
+        assert.are.equal("soir", loaded.chapter_narratives["1:2"]["end"])
+        assert.is_true(store:save(slug, loaded))
+        local again = store:load(slug)
+        assert.are.equal("soir", again.chapter_narratives["1:2"]["end"])
+    end)
+
+    it("builds tome chapter friezes from timeline summaries when narratives are missing", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedChapterNarratives(graph, {
+            timeline = {
+                { chapter = "[Book 1: Le Roi de fer]", event = "Recap." },
+                { chapter_index = 1, chapter = "PROLOGUE", event = "Louis X meurt." },
+                { chapter_index = 1, chapter = "PROLOGUE", event = "Le royaume est sans roi." },
+                { chapter_index = 3, chapter = "I LA REINE BLANCHE", event = "Clémence porte le deuil blanc." },
+            },
+        }, { book_index = 4 })
+        assert.is_nil(graph.chapter_narratives["4:nil"])
+        assert.are.equal("PROLOGUE", graph.chapter_narratives["4:1"].chapter_title)
+        assert.are.equal(2, #graph.chapter_narratives["4:1"].moments)
+        assert.are.equal("Louis X meurt.", graph.chapter_narratives["4:1"].moments[1].summary)
+        assert.are.equal("Clémence porte le deuil blanc.", graph.chapter_narratives["4:3"].moments[1].summary)
+        assert.is_true(store:missingTimelineFriezes(store:emptyGraph(slug, "Les Rois maudits"), {
+            timeline = {
+                { chapter_index = 1, chapter = "PROLOGUE", event = "Louis X meurt." },
+            },
+        }, 4, { book_index = 4, chapter_index = 3 }))
+        assert.is_false(store:missingTimelineFriezes(graph, {
+            timeline = {
+                { chapter_index = 1, chapter = "PROLOGUE", event = "Louis X meurt." },
+                { chapter_index = 3, chapter = "I LA REINE BLANCHE", event = "Clémence porte le deuil blanc." },
+            },
+        }, 4, { book_index = 4, chapter_index = 3 }))
+    end)
+
+    it("does not file the current volume's opening chapters under tome 1", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedChapterNarratives(graph, {
+            series_index = 1,
+            chapter_narratives = {
+                [1] = {
+                    book_index = 1,
+                    chapter_index = 1,
+                    chapter_title = "PROLOGUE",
+                    event = "Philippe le Bel règne.",
+                },
+                [3] = {
+                    book_index = 1,
+                    chapter_index = 3,
+                    chapter_title = "I LA REINE SANS AMOUR",
+                    event = "Isabelle reçoit Robert.",
+                },
+            },
+        }, { book_index = 1 })
+        store:feedChapterNarratives(graph, {
+            series_index = 4,
+            chapter_narratives = {
+                [1] = {
+                    book_index = 4,
+                    chapter_index = 1,
+                    chapter_title = "PROLOGUE",
+                    start = "1316-06-05T00:00:00",
+                    event = "Le royaume est sans roi.",
+                },
+                [3] = {
+                    book_index = 4,
+                    chapter_index = 3,
+                    chapter_title = "I LA REINE BLANCHE",
+                    event = "Clémence porte le deuil blanc.",
+                },
+            },
+        }, { book_index = 1 })
+        assert.are.equal("PROLOGUE", graph.chapter_narratives["1:1"].chapter_title)
+        assert.are.equal("Philippe le Bel règne.", graph.chapter_narratives["1:1"].event)
+        assert.are.equal("I LA REINE SANS AMOUR", graph.chapter_narratives["1:3"].chapter_title)
+        assert.are.equal("PROLOGUE", graph.chapter_narratives["4:1"].chapter_title)
+        assert.are.equal("I LA REINE BLANCHE", graph.chapter_narratives["4:3"].chapter_title)
+        assert.are.equal(4, graph.chapter_narratives["4:3"].book_index)
+    end)
+
+    it("keeps chapter frieze moments independent from the book cache", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        local cache = {
+            chapter_narratives = {
+                [2] = {
+                    chapter_index = 2,
+                    chapter_title = "I LA REINE SANS AMOUR",
+                    moments = { { label = "Arrivée", summary = "Robert arrive.", characters = { "Isabelle" } } },
+                },
+            },
+        }
+        store:feedChapterNarratives(graph, cache, { book_index = 1 })
+        cache.chapter_narratives[2].moments[1].label = "changed"
+        assert.are.equal("Arrivée", graph.chapter_narratives["1:2"].moments[1].label)
+    end)
+
+    it("does not merge later-book people just because a cache reused the same graph id", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Alain de Pareilles", graph_id = "I0002" },
+            },
+        }, { book_index = 1 })
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Alips de Marigny", graph_id = "I0002", aliases = { "Madame de Marigny" } },
+                { name = "Louis X", graph_id = "I0025", aliases = { "Le Hutin" } },
+            },
+        }, { book_index = 2 })
+        assert.is_not_nil(store:findPersonByName(graph, "Alain de Pareilles"))
+        assert.is_not_nil(store:findPersonByName(graph, "Alips de Marigny"))
+        assert.is_not_nil(store:findPersonByName(graph, "Louis X"))
+        local n = 0
+        for _ in pairs(graph.people) do n = n + 1 end
+        assert.are.equal(3, n)
+    end)
+
+    it("lists spouses, then children, then parents, then other blood degrees, then other links", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Louis X", gender = "Male" },
+                { name = "Clémence", gender = "Female" },
+                { name = "Jean", gender = "Male" },
+                { name = "Philippe IV", gender = "Male" },
+                { name = "Marguerite", gender = "Female" },
+                { name = "Charles", gender = "Male" },
+                { name = "Mahaut", gender = "Female" },
+            },
+        }, { book_index = 4 })
+        local louis = store:findPersonByName(graph, "Louis X")
+        local clemence = store:findPersonByName(graph, "Clémence")
+        local jean = store:findPersonByName(graph, "Jean")
+        local philippe = store:findPersonByName(graph, "Philippe IV")
+        local marguerite = store:findPersonByName(graph, "Marguerite")
+        local charles = store:findPersonByName(graph, "Charles")
+        local mahaut = store:findPersonByName(graph, "Mahaut")
+        store:addSpouse(graph, louis.id, clemence.id, { book_index = 4 })
+        store:addParentChild(graph, louis.id, jean.id, { book_index = 4 })
+        store:addParentChild(graph, philippe.id, louis.id, { book_index = 4 })
+        store:addParentChild(graph, philippe.id, charles.id, { book_index = 4 })
+        store:addParentChild(graph, philippe.id, marguerite.id, { book_index = 4 })
+        store:addAssociation(graph, louis.id, mahaut.id, "Rival", "A court rivalry.", { book_index = 4 })
+
+        local rels = store:listRelations(graph, louis.id, { full_book = true })
+        local roles = {}
+        for _, row in ipairs(rels) do
+            table.insert(roles, row.role)
+        end
+        assert.are.equal("spouse", roles[1])
+        assert.are.equal("child", roles[2])
+        assert.are.equal("parent", roles[3])
+        local seen_parent = false
+        local seen_sibling = false
+        local seen_asso = false
+        for _, role in ipairs(roles) do
+            if role == "parent" then seen_parent = true end
+            if role == "sibling" then
+                assert.is_true(seen_parent)
+                seen_sibling = true
+            end
+            if role == "Rival" then
+                assert.is_true(seen_sibling)
+                seen_asso = true
+            end
+        end
+        assert.is_true(seen_asso)
+        assert.are.equal("Rival", roles[#roles])
+    end)
+
+    it("merges empty same-name stubs instead of cloning another generation", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Philippe IV de France", gender = "Male" },
+                { name = "Jeanne de Navarre", gender = "Female", description = "Épouse de Philippe le Bel." },
+                { name = "Louis X de France", gender = "Male", description = "Fils aîné de Philippe IV de France." },
+            },
+        }, { book_index = 4 })
+        local philippe = store:findPersonByName(graph, "Philippe IV de France")
+        local jeanne = store:findPersonByName(graph, "Jeanne de Navarre")
+        local louis = store:findPersonByName(graph, "Louis X de France")
+        store:addSpouse(graph, philippe.id, jeanne.id, { book_index = 4 })
+        store:addParentChild(graph, philippe.id, louis.id, { book_index = 4 })
+        store:addParentChild(graph, jeanne.id, louis.id, { book_index = 4 })
+        -- Plant the reversed link that used to trigger endless cloning.
+        for _, fam in pairs(graph.families) do
+            if fam.husb == louis.id or fam.wife == louis.id then
+                table.insert(fam.children, { id = jeanne.id })
+            end
+        end
+        local planted = false
+        for _, fam in pairs(graph.families) do
+            if fam.husb == louis.id or fam.wife == louis.id then planted = true end
+        end
+        if not planted then
+            graph.families.F0999 = { id = "F0999", husb = louis.id, children = { { id = jeanne.id } } }
+        end
+
+        graph.people.I0099 = {
+            id = "I0099",
+            name = "Louis X de France",
+            aliases = {},
+            books = {},
+        }
+        store:addParentChild(graph, philippe.id, "I0099", { book_index = 4 })
+
+        local before = 0
+        for _ in pairs(graph.people) do before = before + 1 end
+        store:splitMergedGenerations(graph)
+        local after = 0
+        for _ in pairs(graph.people) do after = after + 1 end
+        assert.are.equal(before - 1, after)
+        assert.is_nil(graph.people.I0099)
+        assert.is_not_nil(store:findPersonByName(graph, "Louis X de France"))
+
+        local louis_parents = {}
+        local jeanne_is_louis_child = false
+        for _, fam in pairs(graph.families) do
+            for _, child in ipairs(fam.children or {}) do
+                local cid = type(child) == "table" and child.id or child
+                if cid == louis.id then
+                    if fam.husb then louis_parents[fam.husb] = true end
+                    if fam.wife then louis_parents[fam.wife] = true end
+                end
+                if cid == jeanne.id and (fam.husb == louis.id or fam.wife == louis.id) then
+                    jeanne_is_louis_child = true
+                end
+            end
+        end
+        assert.is_true(louis_parents[philippe.id])
+        assert.is_false(jeanne_is_louis_child)
+        assert.is_nil(store:addSibling(graph, philippe.id, louis.id, { book_index = 4 }))
+    end)
 end)
 
 describe("xray_gedcom", function()

@@ -10,6 +10,8 @@ local logger = require("logger")
 local DocSettings = require("docsettings")
 local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local AIHelper = require(plugin_path .. "xray_aihelper")
+local utils = require(plugin_path .. "xray_utils")
+local RichFields = require(plugin_path .. "xray_rich_fields")
 
 local CURRENT_CACHE_VERSION = "6.1"
 local SUPPORTED_CACHE_VERSIONS = {
@@ -57,7 +59,14 @@ function CacheManager:new(o)
     setmetatable(o, self)
     self.__index = self
     o._active_saves = {}
+    o._loaded_caches = {}
     return o
+end
+
+function CacheManager:forgetLoadedCache(book_path)
+    if self._loaded_caches and book_path then
+        self._loaded_caches[book_path] = nil
+    end
 end
 
 function CacheManager:cancelAsyncSaves(flush)
@@ -231,6 +240,7 @@ function CacheManager:saveCache(book_path, data)
         logger.warn("CacheManager: Cannot save cache - invalid parameters")
         return false
     end
+    self:forgetLoadedCache(book_path)
     if self:isReadOnly(data) then
         logger.info("CacheManager: Cache is marked read_only, skipping save")
         AIHelper:log("CacheManager: Cache is marked read_only, skipping save")
@@ -354,6 +364,7 @@ end
 -- ensuring that all database tables (characters, terms, locations, etc.) are saved incrementally
 -- without blocking the UI thread. Concurrent saves to the same book cache are serialized and coalesced.
 function CacheManager:asyncSaveCache(book_path, data, on_done_cb)
+    self:forgetLoadedCache(book_path)
     if not book_path or not data then
         logger.warn("CacheManager: Cannot save cache async - invalid parameters")
         if on_done_cb then on_done_cb(false) end
@@ -472,7 +483,7 @@ function CacheManager:_startAsyncSave(cache_file, book_path, data, callbacks)
                         f:write(child_indent)
                         if type(k) == "number" then
                             f:write("[" .. k .. "] = ")
-                        elseif type(k) == "string" and k:match("^[%a_][%w_]*$") then
+                        elseif type(k) == "string" and utils.isSafeLuaKey(k) then
                             f:write(k .. " = ")
                         else
                             f:write("[" .. string.format("%q", tostring(k)) .. "] = ")
@@ -751,10 +762,43 @@ function CacheManager:loadCache(book_path)
         return nil
     end
 
+    local function file_stamp(path)
+        if not path then return "0:0" end
+        local size = 0
+        if lfs then
+            local attr = lfs.attributes(path)
+            size = tonumber(attr and attr.size) or 0
+        end
+        local cached_at = ""
+        local f = io.open(path, "r")
+        if f then
+            for _ = 1, 30 do
+                local line = f:read("*l")
+                if not line then break end
+                local value = line:match("cached_at%s*=%s*(%d+)")
+                if value then
+                    cached_at = value
+                    break
+                end
+            end
+            f:close()
+        end
+        return cached_at .. ":" .. tostring(size)
+    end
+    local mem_key = tostring(lua_mtime) .. ":" .. tostring(json_mtime)
+        .. ":" .. file_stamp(lua_exists and cache_file or nil)
+        .. ":" .. file_stamp(json_exists and json_file or nil)
+    local cached = self._loaded_caches and self._loaded_caches[book_path]
+    if cached and cached.key == mem_key and type(cached.data) == "table" then
+        return cached.data
+    end
+
     -- Prefer xray_cache.json when xray_cache.lua is absent or JSON has a newer modification time
     if json_exists and (not lua_exists or json_mtime > lua_mtime) then
         local json_data = self:loadJsonCache(json_file)
         if json_data then
+            self._loaded_caches = self._loaded_caches or {}
+            self._loaded_caches[book_path] = { key = mem_key, data = json_data }
             return json_data
         end
         if not lua_exists then
@@ -762,18 +806,19 @@ function CacheManager:loadCache(book_path)
         end
     end
 
-    -- Load native Lua cache
-    local success, data = pcall(function()
-        return dofile(cache_file)
-    end)
+    -- Load native Lua cache, repairing reserved keys such as `end` when needed.
+    local data, load_err = utils.loadLuaTableFile(cache_file)
 
-    if not success or not data or type(data) ~= "table" then
-        logger.warn("CacheManager: Failed to load cache:", tostring(data or "unknown error"))
-        AIHelper:log("CacheManager: Failed to load cache: " .. tostring(data or "unknown error"))
+    if not data or type(data) ~= "table" then
+        logger.warn("CacheManager: Failed to load cache:", tostring(load_err or "unknown error"))
+        AIHelper:log("CacheManager: Failed to load cache: " .. tostring(load_err or "unknown error"))
         if json_exists then
             return self:loadJsonCache(json_file)
         end
         return nil
+    end
+    if RichFields.restoreNarrativeMoments then
+        RichFields.restoreNarrativeMoments(data)
     end
 
     -- Check cache version (support current 6.1 and legacy 6.0)
@@ -794,6 +839,8 @@ function CacheManager:loadCache(book_path)
         AIHelper:log("CacheManager: Cache age: " .. tostring(cache_age_days) .. " days")
     end
 
+    self._loaded_caches = self._loaded_caches or {}
+    self._loaded_caches[book_path] = { key = mem_key, data = data }
     return data
 end
 
@@ -817,7 +864,7 @@ function CacheManager:serializeToFile(f, obj, indent, seen)
             if type(v) ~= "function" and type(v) ~= "userdata" and type(v) ~= "thread" and (type(k) ~= "string" or k:sub(1, 1) ~= "_") then
                 f:write(child_indent)
                 if type(k) == "string" then
-                    if k:match("^[%a_][%w_]*$") then
+                    if utils.isSafeLuaKey(k) then
                         f:write(k)
                         f:write(" = ")
                     else
@@ -859,7 +906,7 @@ function CacheManager:serialize(obj, indent, seen)
         for k, v in pairs(obj) do
             if type(v) ~= "function" and type(v) ~= "userdata" and type(v) ~= "thread" and (type(k) ~= "string" or k:sub(1, 1) ~= "_") then
                 local key
-                if type(k) == "string" and k:match("^[%a_][%w_]*$") then
+                if type(k) == "string" and utils.isSafeLuaKey(k) then
                     key = k .. " = "
                 elseif type(k) == "string" then
                     key = "[" .. string.format("%q", k) .. "] = "
@@ -881,6 +928,7 @@ end
 
 -- Clear cache for a book (removes both native xray_cache.lua and external xray_cache.json)
 function CacheManager:clearCache(book_path)
+    self:forgetLoadedCache(book_path)
     local removed_any = false
     local cache_file = self:getCachePath(book_path)
     if cache_file then
