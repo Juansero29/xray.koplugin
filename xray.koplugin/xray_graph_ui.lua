@@ -187,6 +187,20 @@ function M:addCharacterGraphButtons(action_btns, character, opts)
         end,
     })
     table.insert(action_btns, {
+        text = t(self, "graph_analyze", "Analyze relationships"),
+        callback = function()
+            if self.active_details_dialog then
+                UIManager:close(self.active_details_dialog)
+                self.active_details_dialog = nil
+            end
+            UIManager:nextTick(function()
+                if self.confirmGraphAnalyze then
+                    self:confirmGraphAnalyze(character, opts)
+                end
+            end)
+        end,
+    })
+    table.insert(action_btns, {
         text = t(self, "graph_character_map", "Character map"),
         callback = function()
             if self.active_details_dialog then
@@ -231,6 +245,16 @@ function M:showCharacterRelationships(character, opts)
             if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
             self.active_graph_menu = nil
             self:showAddRelationshipDialog(character, person, graph, ctx, store, opts)
+        end,
+    })
+    table.insert(items, {
+        text = t(self, "graph_analyze", "Analyze relationships"),
+        callback = function()
+            if self.active_graph_menu then UIManager:close(self.active_graph_menu) end
+            self.active_graph_menu = nil
+            if self.confirmGraphAnalyze then
+                self:confirmGraphAnalyze(character, opts)
+            end
         end,
     })
     table.insert(items, {

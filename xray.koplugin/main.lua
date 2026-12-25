@@ -286,6 +286,9 @@ function XRayPlugin:destroy()
     if self.cancelTimelineSummary then
         pcall(function() self:cancelTimelineOffer() self:cancelTimelineSummary() end)
     end
+    if self.cancelGraphAnalyze then
+        pcall(function() self:cancelGraphAnalyze() end)
+    end
     if self.cancelTimelineRegeneration then
         pcall(function() self:cancelTimelineRegeneration() end)
     end
@@ -383,6 +386,9 @@ function XRayPlugin:onSuspend()
     end
     if self.cancelTimelineRegeneration then
         pcall(function() self:cancelTimelineRegeneration() end)
+    end
+    if self.cancelGraphAnalyze then
+        pcall(function() self:cancelGraphAnalyze() end)
     end
     if self.flushSeriesSync then
         pcall(function() self:flushSeriesSync() end)

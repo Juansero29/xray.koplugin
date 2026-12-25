@@ -33,6 +33,7 @@ Before adding or modifying functions, route changes to the owning module:
 | `xray_series_graph.lua` | Series character graph storage, auto-feed from book cache, FAM/ASSO relations, spoiler snapshot at time T. | GEDCOM serialization (`xray_gedcom.lua`) or relationship dialogs (`xray_graph_ui.lua`). |
 | `xray_gedcom.lua` | GEDCOM 5.5 export writer matching the character-map website dialect. | Runtime graph storage or UI. |
 | `xray_graph_ui.lua` | Relationship list, manual relation edit, GEDCOM export/open/share, character-sheet graph buttons. | Graph persistence rules (`xray_series_graph.lua`). |
+| `xray_graph_analyze.lua` | One-shot AI analysis of FAM/ASSO links among characters already in the cache/graph, with spoiler-safe prompt text and merge. | Graph storage (`xray_series_graph.lua`) or relationship dialogs (`xray_graph_ui.lua`). |
 | `xray_images_ui.lua` | Image launcher actions (`showImages`, `showImageActions`, `openImageViewer`, `jumpToImagePage`, `renameImageDialog`). | Gallery grid widget (`xray_image_gallery.lua`), viewer pan/zoom widget (`xray_image_viewer.lua`), or EPUB image extraction (`xray_imagemanager.lua`). |
 | `xray_log_viewer.lua` | `XRayLogViewer` widget, `viewLog`, and `clearLogs`. | Logger buffering and file writing (`xray_logger.lua`). |
 | `xray_entity_list.lua` | Paginated browsing overlays (`EntityListOverlay`) for Characters, Locations, Terms, Historical Figures, Timeline, and Story Arcs. | AI fetching or cache serialization. |

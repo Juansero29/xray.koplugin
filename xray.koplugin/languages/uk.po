@@ -785,6 +785,36 @@ msgstr "Інший зв'язок (союзник, суперник…)"
 msgid "graph_add_relation"
 msgstr "Додати зв'язок…"
 
+msgid "graph_analyze"
+msgstr "Аналіз зв'язків"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray зайнятий іншим запитом. Спробуйте трохи згодом."
+
+msgid "graph_analyze_confirm"
+msgstr "Проаналізувати зв'язки між %d відомими персонажами за поточним кешем X-Ray і текстом до вашої позиції читання?"
+
+msgid "graph_analyze_done"
+msgstr "До графа серії додано зв'язків: %d."
+
+msgid "graph_analyze_error"
+msgstr "Помилка аналізу зв'язків: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Не вдалося прочитати результат аналізу зв'язків."
+
+msgid "graph_analyze_no_people"
+msgstr "Потрібно щонайменше два видимі персонажі, перш ніж аналізувати зв'язки."
+
+msgid "graph_analyze_none"
+msgstr "Серед відомих персонажів нових зв'язків не знайдено."
+
+msgid "graph_analyze_offline"
+msgstr "Для аналізу зв'язків потрібні мережа та ключ API."
+
+msgid "graph_analyze_progress"
+msgstr "Аналіз зв'язків між відомими персонажами..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Союзник, Суперник, Наставник…"
@@ -873,6 +903,7 @@ msgstr "Подружжя"
 msgid "graph_share_instructions"
 msgstr "Знімок GEDCOM серії на поточній позиції читання збережено в:\n%s\n\nЦей пристрій не може відкрити браузер із KOReader. Скопіюйте файл на телефон або комп'ютер, відкрийте:\n%s\nі завантажте .ged через вибір файлу."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Серію виявлено"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Автоматичний запит для цієї книги вимкнено. Ви можете вручну отримати короткий зміст у меню X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[З книги %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

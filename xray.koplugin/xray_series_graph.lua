@@ -253,6 +253,18 @@ function SeriesGraph:findPersonByName(graph, name)
     return nil
 end
 
+function SeriesGraph:resolvePersonRef(graph, ref)
+    if not graph or ref == nil then return nil end
+    if type(ref) == "table" then
+        if ref.id and graph.people[ref.id] then return graph.people[ref.id] end
+        return self:findPersonForCharacter(graph, ref)
+    end
+    ref = trim(tostring(ref))
+    if ref == "" then return nil end
+    if graph.people[ref] then return graph.people[ref] end
+    return self:findPersonByName(graph, ref)
+end
+
 function SeriesGraph:findPersonForCharacter(graph, character)
     if not graph or not character then return nil end
     if character.graph_id and graph.people[character.graph_id] then
@@ -496,7 +508,11 @@ function SeriesGraph:addSpouse(graph, a_id, b_id, ctx)
     if not graph or not a_id or not b_id or a_id == b_id then return nil end
     if not graph.people[a_id] or not graph.people[b_id] then return nil end
     local existing = self:findFamilyForCouple(graph, a_id, b_id)
-    if existing then return existing end
+    if existing then
+        if ctx and present(ctx.quote) and not present(existing.quote) then existing.quote = trim(ctx.quote) end
+        if ctx and present(ctx.note) and not present(existing.note) then existing.note = trim(ctx.note) end
+        return existing
+    end
 
     local a, b = graph.people[a_id], graph.people[b_id]
     local husb, wife = a_id, b_id
@@ -513,6 +529,8 @@ function SeriesGraph:addSpouse(graph, a_id, b_id, ctx)
         wife = wife,
         children = {},
         visible_from = ctx and copy_gate(ctx.visible_from) or (ctx and ctx.book_index and { book_index = ctx.book_index, chapter_index = ctx.chapter_index }) or nil,
+        quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil,
+        note = ctx and present(ctx.note) and trim(ctx.note) or nil,
     }
     graph.families[id] = fam
     return fam
@@ -561,7 +579,41 @@ function SeriesGraph:addParentChild(graph, parent_id, child_id, ctx)
         table.insert(fam.children, {
             id = child_id,
             visible_from = ctx and (copy_gate(ctx.visible_from) or (ctx.book_index and { book_index = ctx.book_index, chapter_index = ctx.chapter_index })) or nil,
+            quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil,
+            note = ctx and present(ctx.note) and trim(ctx.note) or nil,
         })
+    end
+    if ctx and present(ctx.quote) and not present(fam.quote) then fam.quote = trim(ctx.quote) end
+    return fam
+end
+
+function SeriesGraph:addSibling(graph, a_id, b_id, ctx)
+    if not graph or not a_id or not b_id or a_id == b_id then return nil end
+    if not graph.people[a_id] or not graph.people[b_id] then return nil end
+
+    local fam
+    for _, candidate in pairs(graph.families or {}) do
+        if familyHasChild(candidate, a_id) or familyHasChild(candidate, b_id) then
+            fam = candidate
+            break
+        end
+    end
+    if not fam then
+        local id = self:nextFamId(graph)
+        fam = {
+            id = id,
+            children = {},
+            visible_from = ctx and (copy_gate(ctx.visible_from) or (ctx.book_index and { book_index = ctx.book_index, chapter_index = ctx.chapter_index })) or nil,
+            quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil,
+        }
+        graph.families[id] = fam
+    end
+    local gate = ctx and (copy_gate(ctx.visible_from) or (ctx.book_index and { book_index = ctx.book_index, chapter_index = ctx.chapter_index })) or nil
+    if not familyHasChild(fam, a_id) then
+        table.insert(fam.children, { id = a_id, visible_from = gate, quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil })
+    end
+    if not familyHasChild(fam, b_id) then
+        table.insert(fam.children, { id = b_id, visible_from = gate, quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil })
     end
     return fam
 end
@@ -583,9 +635,185 @@ function SeriesGraph:addAssociation(graph, from_id, to_id, rela, note, ctx)
         rela = rela,
         note = present(note) and trim(note) or nil,
         visible_from = ctx and (copy_gate(ctx.visible_from) or (ctx.book_index and { book_index = ctx.book_index, chapter_index = ctx.chapter_index })) or nil,
+        quote = ctx and present(ctx.quote) and trim(ctx.quote) or nil,
     }
     table.insert(graph.associations, asso)
     return asso
+end
+
+local function relation_ctx(base_ctx, item)
+    local ctx = {}
+    if type(base_ctx) == "table" then
+        for k, v in pairs(base_ctx) do ctx[k] = v end
+    end
+    if type(item) == "table" then
+        if type(item.visible_from) == "table" then
+            ctx.visible_from = copy_gate(item.visible_from)
+        elseif item.book_index or item.chapter_index then
+            ctx.visible_from = copy_gate({
+                book_index = item.book_index,
+                chapter_index = item.chapter_index,
+                page_hint = item.page_hint or item.page,
+            })
+        end
+        if present(item.quote) then ctx.quote = trim(item.quote) end
+        if present(item.note) then ctx.note = trim(item.note) end
+    end
+    return ctx
+end
+
+local function fam_type(raw)
+    raw = norm(raw or "")
+    if raw == "spouse" or raw == "marriage" or raw == "married" or raw == "wife" or raw == "husband"
+        or raw == "epoux" or raw == "épouse" or raw == "epouse" or raw == "conjoint" then
+        return "spouse"
+    end
+    if raw == "parent" or raw == "father" or raw == "mother" or raw == "père" or raw == "pere"
+        or raw == "mère" or raw == "mere" then
+        return "parent"
+    end
+    if raw == "child" or raw == "son" or raw == "daughter" or raw == "fils" or raw == "fille" then
+        return "child"
+    end
+    if raw == "sibling" or raw == "brother" or raw == "sister" or raw == "frère" or raw == "frere"
+        or raw == "soeur" or raw == "sœur" then
+        return "sibling"
+    end
+    return nil
+end
+
+-- Merge AI- or user-supplied relations among people already in the graph.
+-- Unknown names are skipped; existing FAM/ASSO links are left unchanged.
+function SeriesGraph:mergeAnalyzedRelations(graph, payload, ctx)
+    local stats = { added = 0, skipped = 0, duplicates = 0 }
+    if not graph or type(payload) ~= "table" then return stats end
+    ctx = ctx or {}
+
+    local items = payload.relations or payload
+    if payload.families or payload.associations then
+        items = {}
+        for _, fam in ipairs(payload.families or {}) do
+            if type(fam) == "table" then
+                if fam.husb and fam.wife then
+                    table.insert(items, {
+                        kind = "FAM", type = "spouse", from = fam.husb, to = fam.wife,
+                        quote = fam.quote, note = fam.note, visible_from = fam.visible_from,
+                    })
+                end
+                local parent = fam.husb or fam.wife
+                for _, child in ipairs(fam.children or {}) do
+                    local cid = type(child) == "table" and (child.id or child.name) or child
+                    if parent and cid then
+                        table.insert(items, {
+                            kind = "FAM", type = "parent", from = parent, to = cid,
+                            quote = (type(child) == "table" and child.quote) or fam.quote,
+                            visible_from = (type(child) == "table" and child.visible_from) or fam.visible_from,
+                        })
+                    end
+                    if fam.husb and fam.wife and fam.wife ~= parent and cid then
+                        table.insert(items, {
+                            kind = "FAM", type = "parent", from = fam.wife, to = cid,
+                            quote = (type(child) == "table" and child.quote) or fam.quote,
+                            visible_from = (type(child) == "table" and child.visible_from) or fam.visible_from,
+                        })
+                    end
+                end
+            end
+        end
+        for _, asso in ipairs(payload.associations or {}) do
+            if type(asso) == "table" then
+                table.insert(items, {
+                    kind = "ASSO", type = "asso", from = asso.from, to = asso.to,
+                    rela = asso.rela, note = asso.note, quote = asso.quote,
+                    visible_from = asso.visible_from,
+                })
+            end
+        end
+    end
+    if type(items) ~= "table" then return stats end
+
+    local before_fam = 0
+    for _ in pairs(graph.families or {}) do before_fam = before_fam + 1 end
+    local before_asso = #(graph.associations or {})
+
+    for _, item in ipairs(items) do
+        if type(item) ~= "table" then
+            stats.skipped = stats.skipped + 1
+        else
+            local from_p = self:resolvePersonRef(graph, item.from or item.a or item.husb or item.source)
+            local to_p = self:resolvePersonRef(graph, item.to or item.b or item.wife or item.target)
+            if not from_p or not to_p or from_p.id == to_p.id then
+                stats.skipped = stats.skipped + 1
+            else
+                local kind = tostring(item.kind or item.rel_kind or ""):upper()
+                local blood = fam_type(item.type or item.role or item.rela)
+                if kind == "FAM" or kind == "BLOOD" or blood then
+                    local rel = blood or fam_type(item.rela) or "spouse"
+                    local rel_ctx = relation_ctx(ctx, item)
+                    local existed = false
+                    if rel == "spouse" then
+                        existed = self:findFamilyForCouple(graph, from_p.id, to_p.id) ~= nil
+                        self:addSpouse(graph, from_p.id, to_p.id, rel_ctx)
+                    elseif rel == "parent" then
+                        for _, fam in pairs(graph.families or {}) do
+                            if familyHasSpouse(fam, from_p.id) and familyHasChild(fam, to_p.id) then
+                                existed = true
+                                break
+                            end
+                        end
+                        self:addParentChild(graph, from_p.id, to_p.id, rel_ctx)
+                    elseif rel == "child" then
+                        for _, fam in pairs(graph.families or {}) do
+                            if familyHasSpouse(fam, to_p.id) and familyHasChild(fam, from_p.id) then
+                                existed = true
+                                break
+                            end
+                        end
+                        self:addParentChild(graph, to_p.id, from_p.id, rel_ctx)
+                    elseif rel == "sibling" then
+                        for _, fam in pairs(graph.families or {}) do
+                            if familyHasChild(fam, from_p.id) and familyHasChild(fam, to_p.id) then
+                                existed = true
+                                break
+                            end
+                        end
+                        self:addSibling(graph, from_p.id, to_p.id, rel_ctx)
+                    else
+                        stats.skipped = stats.skipped + 1
+                    end
+                    if rel == "spouse" or rel == "parent" or rel == "child" or rel == "sibling" then
+                        if existed then
+                            stats.duplicates = stats.duplicates + 1
+                        else
+                            stats.added = stats.added + 1
+                        end
+                    end
+                else
+                    local rela = present(item.rela) and trim(item.rela) or (present(item.type) and trim(item.type) or "Associated")
+                    local already = false
+                    for _, asso in ipairs(graph.associations or {}) do
+                        if ((asso.from == from_p.id and asso.to == to_p.id) or (asso.from == to_p.id and asso.to == from_p.id))
+                            and norm(asso.rela) == norm(rela) then
+                            already = true
+                            break
+                        end
+                    end
+                    self:addAssociation(graph, from_p.id, to_p.id, rela, item.note, relation_ctx(ctx, item))
+                    if already then
+                        stats.duplicates = stats.duplicates + 1
+                    else
+                        stats.added = stats.added + 1
+                    end
+                end
+            end
+        end
+    end
+
+    local after_fam = 0
+    for _ in pairs(graph.families or {}) do after_fam = after_fam + 1 end
+    stats.families = after_fam - before_fam
+    stats.associations = #(graph.associations or {}) - before_asso
+    return stats
 end
 
 function SeriesGraph:removeAssociation(graph, from_id, to_id, rela)

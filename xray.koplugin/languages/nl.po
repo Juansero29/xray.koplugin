@@ -785,6 +785,36 @@ msgstr "Andere band (bondgenoot, rivaal…)"
 msgid "graph_add_relation"
 msgstr "Relatie toevoegen…"
 
+msgid "graph_analyze"
+msgstr "Relaties analyseren"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray is bezig met een ander verzoek. Probeer het zo opnieuw."
+
+msgid "graph_analyze_confirm"
+msgstr "Relaties tussen %d bekende personages analyseren met de huidige X-Ray-cache en de tekst tot uw leespositie?"
+
+msgid "graph_analyze_done"
+msgstr "%d relatie(s) toegevoegd aan de seriegraph."
+
+msgid "graph_analyze_error"
+msgstr "Relatieanalyse mislukt: %s"
+
+msgid "graph_analyze_failed"
+msgstr "De relatieanalyse kon niet worden gelezen."
+
+msgid "graph_analyze_no_people"
+msgstr "Er zijn minstens twee zichtbare personages nodig voordat relaties kunnen worden geanalyseerd."
+
+msgid "graph_analyze_none"
+msgstr "Er zijn geen nieuwe relaties gevonden tussen de bekende personages."
+
+msgid "graph_analyze_offline"
+msgstr "Relatieanalyse vereist een verbinding en een API-sleutel."
+
+msgid "graph_analyze_progress"
+msgstr "Relaties tussen bekende personages worden geanalyseerd..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Bondgenoot, Rivaal, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Echtgenoot"
 msgid "graph_share_instructions"
 msgstr "Een GEDCOM-momentopname van de serie op je huidige leespositie is opgeslagen in:\n%s\n\nDit apparaat kan geen browser openen vanuit KOReader. Kopieer het bestand naar een telefoon of computer, open:\n%s\nen laad het .ged-bestand met de bestandskiezer."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Serie gedetecteerd"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Automatische prompt uitgeschakeld voor dit boek. U kunt de samenvatting handmatig ophalen uit het X-Ray-menu."
+
+msgid "series_from_book_label"
+msgstr "[Uit boek %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

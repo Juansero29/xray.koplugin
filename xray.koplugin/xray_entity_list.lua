@@ -2047,6 +2047,12 @@ function EntityListOverlay:renderRow(item, content_w, row_h, is_focused, idx)
             desc_str = item.description or item.biography or ""
         end
     end
+    if p and p.series_manager and p.series_manager.displaySeriesDescription then
+        desc_str = p.series_manager.displaySeriesDescription(desc_str, p.loc)
+    elseif desc_str ~= "" then
+        local SeriesManager = require(plugin_path .. "xray_seriesmanager")
+        desc_str = SeriesManager.displaySeriesDescription(desc_str, p and p.loc)
+    end
     desc_str = desc_str:gsub("%s+", " "):match("^%s*(.-)%s*$") or ""
     if #desc_str > 185 then
         desc_str = safe_utf8_truncate(desc_str, 180) .. "..."

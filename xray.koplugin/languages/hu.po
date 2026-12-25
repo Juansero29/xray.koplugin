@@ -785,6 +785,36 @@ msgstr "Egyéb kapcsolat (szövetséges, rivális…)"
 msgid "graph_add_relation"
 msgstr "Kapcsolat hozzáadása…"
 
+msgid "graph_analyze"
+msgstr "Kapcsolatok elemzése"
+
+msgid "graph_analyze_busy"
+msgstr "Az X-Ray egy másik kéréssel van elfoglalva. Próbálja újra kicsit később."
+
+msgid "graph_analyze_confirm"
+msgstr "Elemezzük a kapcsolatokat %d ismert szereplő között a jelenlegi X-Ray gyorsítótár és az olvasási pozícióig tartó szöveg alapján?"
+
+msgid "graph_analyze_done"
+msgstr "%d kapcsolat hozzáadva a sorozatgráfhoz."
+
+msgid "graph_analyze_error"
+msgstr "A kapcsolatelemzés sikertelen: %s"
+
+msgid "graph_analyze_failed"
+msgstr "A kapcsolatelemzés eredményét nem sikerült beolvasni."
+
+msgid "graph_analyze_no_people"
+msgstr "A kapcsolatok elemzéséhez legalább két látható szereplő kell."
+
+msgid "graph_analyze_none"
+msgstr "Az ismert szereplők között nem található új kapcsolat."
+
+msgid "graph_analyze_offline"
+msgstr "A kapcsolatelemzéshez kapcsolat és API-kulcs szükséges."
+
+msgid "graph_analyze_progress"
+msgstr "Kapcsolatok elemzése az ismert szereplők között..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Szövetséges, Rivális, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Házastárs"
 msgid "graph_share_instructions"
 msgstr "A sorozat GEDCOM-pillanatképe a jelenlegi olvasási pozíción ide lett mentve:\n%s\n\nEz az eszköz nem tud böngészőt nyitni a KOReaderből. Másold a fájlt telefonra vagy számítógépre, nyisd meg:\n%s\nés töltsd be a .ged fájlt a fájlválasztóval."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Sorozat észlelve"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Az automatikus lekérdezés le van tiltva ehhez a könyvhöz. Manuálisan is lekérheti az összefoglalót az X-Ray menüből."
+
+msgid "series_from_book_label"
+msgstr "[A(z) %s. könyvből]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

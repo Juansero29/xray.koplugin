@@ -785,6 +785,36 @@ msgstr "رابط آخر (حليف، خصم…)"
 msgid "graph_add_relation"
 msgstr "إضافة علاقة…"
 
+msgid "graph_analyze"
+msgstr "تحليل العلاقات"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray مشغول بطلب آخر. حاول مرة أخرى بعد قليل."
+
+msgid "graph_analyze_confirm"
+msgstr "هل تريد تحليل العلاقات بين %d شخصية معروفة باستخدام ذاكرة X-Ray الحالية والنص حتى موضع قراءتك؟"
+
+msgid "graph_analyze_done"
+msgstr "تمت إضافة %d علاقة إلى مخطط السلسلة."
+
+msgid "graph_analyze_error"
+msgstr "فشل تحليل العلاقات: %s"
+
+msgid "graph_analyze_failed"
+msgstr "تعذرت قراءة تحليل العلاقات."
+
+msgid "graph_analyze_no_people"
+msgstr "يلزم وجود شخصيتين ظاهرتين على الأقل قبل تحليل العلاقات."
+
+msgid "graph_analyze_none"
+msgstr "لم يتم العثور على علاقات جديدة بين الشخصيات المعروفة."
+
+msgid "graph_analyze_offline"
+msgstr "تحليل العلاقات يحتاج إلى اتصال ومفتاح واجهة برمجة التطبيقات."
+
+msgid "graph_analyze_progress"
+msgstr "جارٍ تحليل العلاقات بين الشخصيات المعروفة..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "حليف، خصم، موجّه…"
@@ -873,6 +903,7 @@ msgstr "زوج"
 msgid "graph_share_instructions"
 msgstr "حُفظت لقطة GEDCOM للسلسلة عند موضع قراءتك الحالي في:\n%s\n\nلا يستطيع هذا الجهاز فتح متصفح من KOReader. انسخ الملف إلى هاتف أو حاسوب، وافتح:\n%s\nثم حمّل ملف .ged عبر منتقي الملفات."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "تم الكشف عن سلسلة"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "تم تعطيل المطالبة التلقائية لهذا الكتاب. يمكنك جلب الملخص يدويًا من قائمة X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[من الكتاب %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

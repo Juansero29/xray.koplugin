@@ -63,6 +63,7 @@ safeRequireSubModule("xray_entity_rebuild")
 safeRequireSubModule("xray_timeline_edit")
 safeRequireSubModule("xray_edit_page")
 safeRequireSubModule("xray_graph_ui")
+safeRequireSubModule("xray_graph_analyze")
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Bottom-panel popup widget and imports for new UI
@@ -1253,6 +1254,7 @@ function M:showCharacterDetails(character, opts)
     local resolved_role, resolved_status, resolved_desc = self:resolveEntityState(character)
     resolved_desc = resolved_desc or self:resolveDescriptionForPage(character)
     resolved_desc = SeriesManager.reorderSeriesDescription(resolved_desc)
+    resolved_desc = SeriesManager.displaySeriesDescription(resolved_desc, self.loc)
 
     local attrs = {}
     local seen_attrs = {}
@@ -1477,6 +1479,7 @@ function M:showLocationDetails(loc_item, opts)
         local first_hist = loc_item.history and loc_item.history[1]
         desc = (first_hist and first_hist.description) or loc_item.description or ""
     end
+    desc = SeriesManager.displaySeriesDescription(desc, self.loc)
     local display_desc = desc
     local is_truncated = false
     if desc and desc ~= "" then
@@ -1665,6 +1668,7 @@ function M:showTermDetails(term, opts)
     if not resolved_definition or resolved_definition == "---" then
         resolved_definition = term.definition
     end
+    resolved_definition = SeriesManager.displaySeriesDescription(resolved_definition, self.loc)
     local display_definition = resolved_definition
     local is_truncated = false
     if resolved_definition and resolved_definition ~= "" and resolved_definition ~= "---" then
@@ -3131,6 +3135,7 @@ function M:showHistoricalFigureDetails(fig, opts)
             or fig.biography or fig.description
             or self.loc:t("msg_no_bio") or "No biography available."
     end
+    bio = SeriesManager.displaySeriesDescription(bio, self.loc)
     local display_bio = bio
     local is_truncated = false
     if bio and bio ~= "" then

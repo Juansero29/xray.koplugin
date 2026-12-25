@@ -785,6 +785,36 @@ msgstr "Jiná vazba (spojenec, rival…)"
 msgid "graph_add_relation"
 msgstr "Přidat vztah…"
 
+msgid "graph_analyze"
+msgstr "Analyzovat vztahy"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray zpracovává jiný požadavek. Zkuste to za chvíli znovu."
+
+msgid "graph_analyze_confirm"
+msgstr "Analyzovat vztahy mezi %d známými postavami podle aktuální mezipaměti X-Ray a textu až po vaši pozici čtení?"
+
+msgid "graph_analyze_done"
+msgstr "Do grafu série bylo přidáno vztahů: %d."
+
+msgid "graph_analyze_error"
+msgstr "Analýza vztahů selhala: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Výsledek analýzy vztahů se nepodařilo načíst."
+
+msgid "graph_analyze_no_people"
+msgstr "Před analýzou vztahů jsou potřeba alespoň dvě viditelné postavy."
+
+msgid "graph_analyze_none"
+msgstr "Mezi známými postavami nebyly nalezeny žádné nové vztahy."
+
+msgid "graph_analyze_offline"
+msgstr "Analýza vztahů vyžaduje připojení a klíč API."
+
+msgid "graph_analyze_progress"
+msgstr "Analyzují se vztahy mezi známými postavami..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Spojenec, Rival, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Manžel/ka"
 msgid "graph_share_instructions"
 msgstr "Snímek GEDCOM série na aktuální pozici čtení byl uložen do:\n%s\n\nToto zařízení nemůže otevřít prohlížeč z KOReaderu. Zkopírujte soubor do telefonu nebo počítače, otevřete:\n%s\na načtěte .ged přes výběr souboru."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Rozpoznaná série"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Automatická výzva pro tuto knihu je vypnuta. Shrnutí můžete načíst ručně z nabídky X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[Z knihy %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

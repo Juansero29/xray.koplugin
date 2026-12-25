@@ -785,6 +785,36 @@ msgstr "Diğer bağ (müttefik, rakip…)"
 msgid "graph_add_relation"
 msgstr "İlişki ekle…"
 
+msgid "graph_analyze"
+msgstr "İlişkileri analiz et"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray başka bir istekle meşgul. Lütfen biraz sonra yeniden deneyin."
+
+msgid "graph_analyze_confirm"
+msgstr "%d bilinen karakter arasındaki ilişkiler, geçerli X-Ray önbelleği ve okuma konumunuza kadarki metin kullanılarak analiz edilsin mi?"
+
+msgid "graph_analyze_done"
+msgstr "Seri grafiğine %d ilişki eklendi."
+
+msgid "graph_analyze_error"
+msgstr "İlişki analizi başarısız: %s"
+
+msgid "graph_analyze_failed"
+msgstr "İlişki analizi okunamadı."
+
+msgid "graph_analyze_no_people"
+msgstr "İlişkileri analiz etmeden önce en az iki görünür karakter gerekir."
+
+msgid "graph_analyze_none"
+msgstr "Bilinen karakterler arasında yeni ilişki bulunamadı."
+
+msgid "graph_analyze_offline"
+msgstr "İlişki analizi için bağlantı ve bir API anahtarı gerekir."
+
+msgid "graph_analyze_progress"
+msgstr "Bilinen karakterler arasındaki ilişkiler analiz ediliyor..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Müttefik, Rakip, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Eş"
 msgid "graph_share_instructions"
 msgstr "Serinin geçerli okuma konumundaki GEDCOM anlık görüntüsü şuraya kaydedildi:\n%s\n\nBu cihaz KOReader içinden tarayıcı açamaz. Dosyayı bir telefona veya bilgisayara kopyalayın, açın:\n%s\nve .ged dosyasını dosya seçiciyle yükleyin."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Seri Algılandı"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Bu kitap için otomatik bilgi istemi devre dışı bırakıldı. X-Ray menüsünden özeti manuel olarak getirebilirsiniz."
+
+msgid "series_from_book_label"
+msgstr "[%s. kitaptan]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

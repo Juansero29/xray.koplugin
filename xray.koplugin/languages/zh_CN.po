@@ -785,6 +785,36 @@ msgstr "其他关联（盟友、对手…）"
 msgid "graph_add_relation"
 msgstr "添加关系…"
 
+msgid "graph_analyze"
+msgstr "分析人物关系"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray 正在处理其他请求。请稍后再试。"
+
+msgid "graph_analyze_confirm"
+msgstr "使用当前 X-Ray 缓存和截至阅读位置的文本，分析 %d 位已知人物之间的关系？"
+
+msgid "graph_analyze_done"
+msgstr "已向系列图谱添加 %d 条关系。"
+
+msgid "graph_analyze_error"
+msgstr "人物关系分析失败：%s"
+
+msgid "graph_analyze_failed"
+msgstr "无法读取人物关系分析结果。"
+
+msgid "graph_analyze_no_people"
+msgstr "分析关系前至少需要两位可见人物。"
+
+msgid "graph_analyze_none"
+msgstr "在已知人物之间未发现新的关系。"
+
+msgid "graph_analyze_offline"
+msgstr "分析人物关系需要网络连接和 API 密钥。"
+
+msgid "graph_analyze_progress"
+msgstr "正在分析已知人物之间的关系..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "盟友、对手、导师…"
@@ -873,6 +903,7 @@ msgstr "配偶"
 msgid "graph_share_instructions"
 msgstr "已将系列在当前阅读位置的 GEDCOM 快照保存到：\n%s\n\n此设备无法从 KOReader 打开浏览器。请把文件复制到手机或电脑，打开：\n%s\n再用文件选择器载入该 .ged。"
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "检测到系列书籍"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "已为本书禁用自动提示。你可以从 X-Ray 菜单手动获取剧情回顾。"
+
+msgid "series_from_book_label"
+msgstr "[出自第%s册]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

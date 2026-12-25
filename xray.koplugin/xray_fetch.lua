@@ -64,6 +64,7 @@ end
 -- background work. Returns false if the reader's own request is still running.
 function M:stopBackgroundAIForManualRequest()
     if self._active_ai_dialog or self._timeline_job or self._timeline_summary_job
+        or self._graph_analyze_job
         or (self.is_sequential_scan_active and self.active_sequential_is_manual) then
         return false
     end

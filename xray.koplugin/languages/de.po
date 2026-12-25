@@ -785,6 +785,36 @@ msgstr "Andere Verbindung (Verbündeter, Rivale…)"
 msgid "graph_add_relation"
 msgstr "Beziehung hinzufügen…"
 
+msgid "graph_analyze"
+msgstr "Beziehungen analysieren"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray ist mit einer anderen Anfrage beschäftigt. Bitte versuchen Sie es gleich erneut."
+
+msgid "graph_analyze_confirm"
+msgstr "Beziehungen zwischen %d bekannten Figuren anhand des aktuellen X-Ray-Caches und des Textes bis zu Ihrer Leseposition analysieren?"
+
+msgid "graph_analyze_done"
+msgstr "%d Beziehung(en) zum Seriendiagramm hinzugefügt."
+
+msgid "graph_analyze_error"
+msgstr "Beziehungsanalyse fehlgeschlagen: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Die Beziehungsanalyse konnte nicht gelesen werden."
+
+msgid "graph_analyze_no_people"
+msgstr "Mindestens zwei sichtbare Figuren sind nötig, bevor Beziehungen analysiert werden können."
+
+msgid "graph_analyze_none"
+msgstr "Unter den bekannten Figuren wurden keine neuen Beziehungen gefunden."
+
+msgid "graph_analyze_offline"
+msgstr "Die Beziehungsanalyse benötigt eine Verbindung und einen API-Schlüssel."
+
+msgid "graph_analyze_progress"
+msgstr "Beziehungen zwischen bekannten Figuren werden analysiert..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Verbündeter, Rivale, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Ehepartner"
 msgid "graph_share_instructions"
 msgstr "Ein GEDCOM-Schnappschuss der Serie an deiner aktuellen Lesestelle wurde gespeichert unter:\n%s\n\nDieses Gerät kann keinen Browser aus KOReader öffnen. Kopiere die Datei auf ein Telefon oder einen Computer, öffne:\n%s\nund lade die .ged-Datei über die Dateiauswahl."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Serie erkannt"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Automatische Abfrage für dieses Buch deaktiviert. Sie können die Zusammenfassung manuell über das X-Ray-Menü abrufen."
+
+msgid "series_from_book_label"
+msgstr "[Aus Buch %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

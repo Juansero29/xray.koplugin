@@ -590,6 +590,36 @@ msgstr "Other link (ally, rival…)"
 msgid "graph_add_relation"
 msgstr "Add relationship…"
 
+msgid "graph_analyze"
+msgstr "Analyze relationships"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray is busy with another request. Try again shortly."
+
+msgid "graph_analyze_confirm"
+msgstr "Analyze relationships among %d known characters using the current X-Ray cache and text up to your reading position?"
+
+msgid "graph_analyze_done"
+msgstr "Added %d relationship(s) to the series graph."
+
+msgid "graph_analyze_error"
+msgstr "Relationship analysis failed: %s"
+
+msgid "graph_analyze_failed"
+msgstr "The relationship analysis could not be read."
+
+msgid "graph_analyze_no_people"
+msgstr "Need at least two visible characters before analyzing relationships."
+
+msgid "graph_analyze_none"
+msgstr "No new relationships were found among the known characters."
+
+msgid "graph_analyze_offline"
+msgstr "Relationship analysis needs a connection and an API key."
+
+msgid "graph_analyze_progress"
+msgstr "Analyzing relationships among known characters..."
+
 msgid "graph_asso_hint"
 msgstr "Ally, Rival, Mentor…"
 
@@ -1447,6 +1477,9 @@ msgstr "Series Detected"
 
 msgid "series_disabled_msg"
 msgstr "Auto-prompt disabled for this book. You can manually fetch recap from X-Ray menu."
+
+msgid "series_from_book_label"
+msgstr "[From Book %s]"
 
 msgid "series_link_no_chooser"
 msgstr "File picker is not available on this device."

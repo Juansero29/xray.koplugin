@@ -282,6 +282,15 @@ function M:getSubMenuItems()
                                 callback = function() self:clearSeriesCache() end,
                             },
                             {
+                                text = self.loc:t("graph_analyze") or "Analyze relationships",
+                                keep_menu_open = true,
+                                callback = function()
+                                    if self.confirmGraphAnalyze then
+                                        self:confirmGraphAnalyze()
+                                    end
+                                end,
+                            },
+                            {
                                 text = self.loc:t("graph_export_map") or "Export / open character map",
                                 keep_menu_open = true,
                                 callback = function()

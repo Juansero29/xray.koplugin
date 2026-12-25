@@ -785,6 +785,36 @@ msgstr "その他の関係（味方、ライバル…）"
 msgid "graph_add_relation"
 msgstr "関係を追加…"
 
+msgid "graph_analyze"
+msgstr "関係を解析"
+
+msgid "graph_analyze_busy"
+msgstr "X-Rayは別のリクエストを処理中です。しばらくしてから再試行してください。"
+
+msgid "graph_analyze_confirm"
+msgstr "現在のX-Rayキャッシュと読書位置までの本文を使い、既知の登場人物%d人の関係を解析しますか？"
+
+msgid "graph_analyze_done"
+msgstr "シリーズグラフに%d件の関係を追加しました。"
+
+msgid "graph_analyze_error"
+msgstr "関係の解析に失敗しました: %s"
+
+msgid "graph_analyze_failed"
+msgstr "関係の解析結果を読み取れませんでした。"
+
+msgid "graph_analyze_no_people"
+msgstr "関係を解析するには、表示中の登場人物が少なくとも2人必要です。"
+
+msgid "graph_analyze_none"
+msgstr "既知の登場人物のあいだに新しい関係は見つかりませんでした。"
+
+msgid "graph_analyze_offline"
+msgstr "関係の解析には接続とAPIキーが必要です。"
+
+msgid "graph_analyze_progress"
+msgstr "既知の登場人物の関係を解析しています..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "味方、ライバル、助言者…"
@@ -873,6 +903,7 @@ msgstr "配偶者"
 msgid "graph_share_instructions"
 msgstr "現在の読書位置でのシリーズの GEDCOM スナップショットを保存しました:\n%s\n\nこの端末では KOReader からブラウザを開けません。ファイルをスマホかパソコンにコピーし、次を開いて:\n%s\nファイル選択で .ged を読み込んでください。"
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "シリーズを検出"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "この書籍の自動プロンプトは無効です。X-Rayメニューから手動で要約を取得できます。"
+
+msgid "series_from_book_label"
+msgstr "[第%s巻より]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

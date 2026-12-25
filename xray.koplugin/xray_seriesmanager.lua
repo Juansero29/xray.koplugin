@@ -362,6 +362,32 @@ function SeriesManager.reorderSeriesDescription(text)
     return table.concat(combined, "\n\n")
 end
 
+-- Replace the stored "[From Book N]" marker with a localized display label.
+-- Storage and parsers keep the English marker so existing caches stay readable.
+function SeriesManager.localizePriorLabels(text, label_fmt)
+    if type(text) ~= "string" or text == "" then return text end
+    label_fmt = (type(label_fmt) == "string" and label_fmt ~= "") and label_fmt or "[From Book %s]"
+    local function repl(idx)
+        local ok, labeled = pcall(string.format, label_fmt, idx)
+        if ok and type(labeled) == "string" then return labeled end
+        return "[From Book " .. tostring(idx) .. "]"
+    end
+    text = text:gsub("%[From Book ([%d%.]+)%]", repl)
+    text = text:gsub("%[From book ([%d%.]+)%]", repl)
+    return text
+end
+
+function SeriesManager.displaySeriesDescription(text, loc)
+    local fmt = "[From Book %s]"
+    if loc and loc.t then
+        local translated = loc:t("series_from_book_label")
+        if type(translated) == "string" and translated ~= "" and translated ~= "series_from_book_label" then
+            fmt = translated
+        end
+    end
+    return SeriesManager.localizePriorLabels(text, fmt)
+end
+
 -- Books on the device whose metadata places them before the current book in this series
 function SeriesManager:findLocalPriorBooks(series_info, current_book_path)
     local list = {}

@@ -194,6 +194,7 @@ local specs = {
     "spec/xray_terms_spec.lua",
     "spec/xray_seriesmanager_spec.lua",
     "spec/xray_series_graph_spec.lua",
+    "spec/xray_graph_analyze_spec.lua",
     "spec/xray_book_picker_spec.lua",
     "spec/xray_units_spec.lua",
     "spec/xray_crypto_spec.lua",

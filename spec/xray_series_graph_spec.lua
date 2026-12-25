@@ -124,6 +124,55 @@ describe("xray_series_graph", function()
         assert.is_true(kinds["blood:spouse"])
         assert.is_true(kinds["asso:Sovereign"])
     end)
+
+    it("merges analyzed FAM and ASSO links without inventing people or duplicating", function()
+        local graph = store:emptyGraph(slug, "Les Rois maudits")
+        store:feedFromBook(graph, {
+            characters = {
+                { name = "Clémence de Hongrie", gender = "Female" },
+                { name = "Louis X de France", gender = "Male" },
+                { name = "Hugues de Bouville", gender = "Male" },
+            },
+        }, { book_index = 4 })
+        local stats = store:mergeAnalyzedRelations(graph, {
+            relations = {
+                {
+                    kind = "FAM", type = "spouse",
+                    from = "Clémence de Hongrie", to = "Louis X de France",
+                    quote = "Seconde épouse de Louis X.",
+                    visible_from = { book_index = 3, chapter_index = 1 },
+                },
+                {
+                    kind = "ASSO", type = "asso",
+                    from = "Hugues de Bouville", to = "Clémence de Hongrie",
+                    rela = "Protector",
+                    note = "Curateur de son ventre.",
+                    visible_from = { book_index = 4, chapter_index = 1 },
+                },
+                {
+                    kind = "FAM", type = "spouse",
+                    from = "Unknown Queen", to = "Louis X de France",
+                },
+            },
+        }, { book_index = 4, chapter_index = 1 })
+
+        assert.are.equal(2, stats.added)
+        assert.are.equal(1, stats.skipped)
+
+        local again = store:mergeAnalyzedRelations(graph, {
+            relations = {
+                { kind = "FAM", type = "spouse", from = "Louis X de France", to = "Clémence de Hongrie" },
+            },
+        }, { book_index = 4 })
+        assert.are.equal(1, again.duplicates)
+
+        local clemence = store:findPersonByName(graph, "Clémence de Hongrie")
+        local rels = store:listRelations(graph, clemence.id, { full_book = true })
+        local roles = {}
+        for _, row in ipairs(rels) do roles[row.role] = graph.people[row.other_id].name end
+        assert.are.equal("Louis X de France", roles.spouse)
+        assert.are.equal("Hugues de Bouville", roles.Protector)
+    end)
 end)
 
 describe("xray_gedcom", function()

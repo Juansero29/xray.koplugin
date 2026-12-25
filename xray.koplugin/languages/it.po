@@ -785,6 +785,36 @@ msgstr "Altro legame (alleato, rivale…)"
 msgid "graph_add_relation"
 msgstr "Aggiungi relazione…"
 
+msgid "graph_analyze"
+msgstr "Analizza le relazioni"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray è occupato con un'altra richiesta. Riprova tra poco."
+
+msgid "graph_analyze_confirm"
+msgstr "Analizzare le relazioni tra %d personaggi noti usando la cache X-Ray attuale e il testo fino alla posizione di lettura?"
+
+msgid "graph_analyze_done"
+msgstr "Aggiunte %d relazione/i al grafo della serie."
+
+msgid "graph_analyze_error"
+msgstr "Analisi delle relazioni non riuscita: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Impossibile leggere l'analisi delle relazioni."
+
+msgid "graph_analyze_no_people"
+msgstr "Servono almeno due personaggi visibili prima di analizzare le relazioni."
+
+msgid "graph_analyze_none"
+msgstr "Nessuna nuova relazione trovata tra i personaggi noti."
+
+msgid "graph_analyze_offline"
+msgstr "L'analisi delle relazioni richiede una connessione e una chiave API."
+
+msgid "graph_analyze_progress"
+msgstr "Analisi delle relazioni tra i personaggi noti..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Alleato, Rivale, Mentore…"
@@ -873,6 +903,7 @@ msgstr "Coniuge"
 msgid "graph_share_instructions"
 msgstr "Uno snapshot GEDCOM della serie alla posizione di lettura attuale è stato salvato in:\n%s\n\nQuesto dispositivo non può aprire un browser da KOReader. Copia il file su un telefono o computer, apri:\n%s\ne carica il .ged con il selettore file."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Serie rilevata"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Richiesta automatica disattivata per questo libro. È possibile recuperare manualmente il riepilogo dal menu X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[Dal libro %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

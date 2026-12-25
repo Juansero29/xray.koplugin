@@ -86,7 +86,9 @@ describe("X-Ray Architecture Contract Spec", function()
                 "getPromptEntries", "getReaderCorrections", "addIconRow", "applyButtonIcons",
                 "showChoiceCard",
                 "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
-                "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom"
+                "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
+                "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
+                "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult"
             }
             for _, m in ipairs(expected_ui_methods) do
                 assert.is_not_nil(xray_ui[m], "Missing method on xray_ui: " .. m)
@@ -310,7 +312,8 @@ describe("X-Ray Architecture Contract Spec", function()
             for _, m in ipairs({
                 "getGraphPath", "getExportPath", "load", "save", "emptyGraph",
                 "feedFromBook", "upsertCharacter", "snapshotAt", "listRelations",
-                "addSpouse", "addParentChild", "addAssociation", "isPersonVisible",
+                "addSpouse", "addParentChild", "addAssociation", "addSibling",
+                "mergeAnalyzedRelations", "resolvePersonRef", "isPersonVisible",
             }) do
                 assert.are.equal("function", type(xray_series_graph[m]), "Missing xray_series_graph." .. m)
             end
@@ -324,6 +327,14 @@ describe("X-Ray Architecture Contract Spec", function()
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
             }) do
                 assert.are.equal("function", type(xray_graph_ui[m]), "Missing xray_graph_ui." .. m)
+            end
+            local xray_graph_analyze = require("xray_graph_analyze")
+            for _, m in ipairs({
+                "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
+                "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult", "parseGraphAnalyzePayload",
+                "collectGraphAnalyzePeople", "buildGraphAnalyzeManifest",
+            }) do
+                assert.are.equal("function", type(xray_graph_analyze[m]), "Missing xray_graph_analyze." .. m)
             end
 
             local expected_timeline_summary_methods = {

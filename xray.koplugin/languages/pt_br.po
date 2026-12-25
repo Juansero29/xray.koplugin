@@ -785,6 +785,36 @@ msgstr "Outro vínculo (aliado, rival…)"
 msgid "graph_add_relation"
 msgstr "Adicionar relação…"
 
+msgid "graph_analyze"
+msgstr "Analisar relacionamentos"
+
+msgid "graph_analyze_busy"
+msgstr "O X-Ray está ocupado com outra solicitação. Tente novamente em instantes."
+
+msgid "graph_analyze_confirm"
+msgstr "Analisar os relacionamentos entre %d personagens conhecidos usando o cache X-Ray atual e o texto até sua posição de leitura?"
+
+msgid "graph_analyze_done"
+msgstr "%d relacionamento(s) adicionado(s) ao grafo da série."
+
+msgid "graph_analyze_error"
+msgstr "Falha na análise de relacionamentos: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Não foi possível ler a análise de relacionamentos."
+
+msgid "graph_analyze_no_people"
+msgstr "São necessários pelo menos dois personagens visíveis antes de analisar relacionamentos."
+
+msgid "graph_analyze_none"
+msgstr "Nenhum relacionamento novo foi encontrado entre os personagens conhecidos."
+
+msgid "graph_analyze_offline"
+msgstr "A análise de relacionamentos precisa de conexão e de uma chave de API."
+
+msgid "graph_analyze_progress"
+msgstr "Analisando relacionamentos entre personagens conhecidos..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Aliado, Rival, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Cônjuge"
 msgid "graph_share_instructions"
 msgstr "Um instantâneo GEDCOM da série na sua posição de leitura foi salvo em:\n%s\n\nEste aparelho não pode abrir um navegador a partir do KOReader. Copie o arquivo para um telefone ou computador, abra:\n%s\ne carregue o .ged com o seletor de arquivos."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Série Detectada"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Prompt automático desativado para este livro. Você pode buscar o resumo manualmente no menu X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[Do livro %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

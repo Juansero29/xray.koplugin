@@ -20,6 +20,7 @@ local UIManager       = require("ui/uimanager")
 
 local plugin_path = ((...) or ""):match("(.-)[^%.]+$") or ""
 local utils = require(plugin_path .. "xray_utils")
+local SeriesManager = require(plugin_path .. "xray_seriesmanager")
 
 local _asset_path_cache = {}
 local function getAssetPath(filename)
@@ -862,6 +863,15 @@ local function showBottomPopup(plugin, entity, opts)
     end
     if not normalized.description and normalized.definition then
         normalized.description = normalized.definition
+    end
+    if normalized.description and SeriesManager.displaySeriesDescription then
+        normalized.description = SeriesManager.displaySeriesDescription(normalized.description, plugin and plugin.loc)
+    end
+    if normalized.definition and SeriesManager.displaySeriesDescription then
+        normalized.definition = SeriesManager.displaySeriesDescription(normalized.definition, plugin and plugin.loc)
+    end
+    if normalized.biography and SeriesManager.displaySeriesDescription then
+        normalized.biography = SeriesManager.displaySeriesDescription(normalized.biography, plugin and plugin.loc)
     end
     if not normalized.role and normalized.category and normalized.category ~= "" then
         normalized.role = normalized.category

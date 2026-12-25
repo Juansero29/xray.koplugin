@@ -1946,6 +1946,9 @@ function M:showEntityFootnote(box)
     end
     if not desc or desc == "" or desc == "---" then
         desc = self.loc:t("entity_no_description") or "No description available yet."
+    else
+        local SeriesManager = require(plugin_path .. "xray_seriesmanager")
+        desc = SeriesManager.displaySeriesDescription(desc, self.loc)
     end
 
     local timeout = tonumber(settings.entity_tooltip_timeout) or 8

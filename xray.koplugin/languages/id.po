@@ -785,6 +785,36 @@ msgstr "Tautan lain (sekutu, rival…)"
 msgid "graph_add_relation"
 msgstr "Tambah hubungan…"
 
+msgid "graph_analyze"
+msgstr "Analisis hubungan"
+
+msgid "graph_analyze_busy"
+msgstr "X-Ray sedang sibuk dengan permintaan lain. Coba lagi sebentar lagi."
+
+msgid "graph_analyze_confirm"
+msgstr "Analisis hubungan di antara %d tokoh yang dikenal memakai cache X-Ray saat ini dan teks hingga posisi baca Anda?"
+
+msgid "graph_analyze_done"
+msgstr "Menambahkan %d hubungan ke graf seri."
+
+msgid "graph_analyze_error"
+msgstr "Analisis hubungan gagal: %s"
+
+msgid "graph_analyze_failed"
+msgstr "Hasil analisis hubungan tidak dapat dibaca."
+
+msgid "graph_analyze_no_people"
+msgstr "Perlu setidaknya dua tokoh yang terlihat sebelum menganalisis hubungan."
+
+msgid "graph_analyze_none"
+msgstr "Tidak ada hubungan baru di antara tokoh yang dikenal."
+
+msgid "graph_analyze_offline"
+msgstr "Analisis hubungan memerlukan koneksi dan kunci API."
+
+msgid "graph_analyze_progress"
+msgstr "Menganalisis hubungan di antara tokoh yang dikenal..."
+
 # en-hash: 9803a8de98f8ea5560023de7774b71b6
 msgid "graph_asso_hint"
 msgstr "Sekutu, Rival, Mentor…"
@@ -873,6 +903,7 @@ msgstr "Pasangan"
 msgid "graph_share_instructions"
 msgstr "Cuplikan GEDCOM seri pada posisi baca saat ini disimpan di:\n%s\n\nPerangkat ini tidak dapat membuka peramban dari KOReader. Salin berkas ke ponsel atau komputer, buka:\n%s\nlalu muat .ged dengan pemilih berkas."
 
+# en-hash: c0e29041d7ebe52ecd8f94734d947300
 msgid "graph_sheet_header"
 msgstr "%s — %s"
 
@@ -1927,6 +1958,9 @@ msgstr "Seri Terdeteksi"
 # en-hash: ddb44dbe6c8ac2048d293e6102eb4c54
 msgid "series_disabled_msg"
 msgstr "Konfirmasi otomatis dinonaktifkan untuk buku ini. Anda dapat mengambil ringkasan secara manual dari menu X-Ray."
+
+msgid "series_from_book_label"
+msgstr "[Dari buku %s]"
 
 # en-hash: 3b7f48d3ca71c86651435ebde85b76cf
 msgid "series_link_no_chooser"

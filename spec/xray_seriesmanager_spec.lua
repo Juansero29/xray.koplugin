@@ -1762,6 +1762,13 @@ return {
             local prior_only = "[From Book 1] Minor informant who died in the first case."
             assert.are.equal(prior_only, SeriesManager.reorderSeriesDescription(prior_only))
         end)
+
+        it("localizes the stored From Book marker for display without changing other text", function()
+            local text = "Reine veuve.\n\n[From Book 3] Seconde épouse de Louis X."
+            local localized = SeriesManager.localizePriorLabels(text, "[Du livre %s]")
+            assert.are.equal("Reine veuve.\n\n[Du livre 3] Seconde épouse de Louis X.", localized)
+            assert.are.equal(text, SeriesManager.localizePriorLabels(text, "[From Book %s]"))
+        end)
     end)
 
     describe("fractional series index and roster handling", function()
