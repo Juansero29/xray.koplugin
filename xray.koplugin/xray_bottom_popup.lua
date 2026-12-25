@@ -511,6 +511,29 @@ function XRayBottomPopup:_buildContent()
         })
     end
 
+    -- Character graph / relationships (characters only)
+    if plugin and plugin.showCharacterRelationships and e and not e.is_timeline and not e.is_conversion
+        and (e.category == "character" or e.gender or e.occupation or (plugin.characters and e.name)) then
+        local is_character = e.category == "character"
+        if not is_character and plugin.characters then
+            for _, ch in ipairs(plugin.characters) do
+                if ch == e or (ch.name and e.name and ch.name == e.name) then
+                    is_character = true
+                    break
+                end
+            end
+        end
+        if is_character then
+            table.insert(raw_button_defs, {
+                label = get_loc_t("graph_relationships", "Relationships"),
+                cb = function()
+                    UIManager:close(self)
+                    plugin:showCharacterRelationships(e)
+                end,
+            })
+        end
+    end
+
     -- C. Find Mentions button
     if mentions_enabled and not e.is_timeline and not e.is_conversion then
         table.insert(raw_button_defs, {

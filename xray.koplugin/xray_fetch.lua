@@ -1123,6 +1123,9 @@ function M:flushSeriesSync()
             pending.has_explicit_index
         )
         self:log("XRayPlugin: Flushed deferred series sync for " .. tostring(pending.slug))
+        if self.syncSeriesGraphFromBook then
+            pcall(function() self:syncSeriesGraphFromBook() end)
+        end
     end)
 end
 

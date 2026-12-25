@@ -62,6 +62,7 @@ safeRequireSubModule("xray_entity_names")
 safeRequireSubModule("xray_entity_rebuild")
 safeRequireSubModule("xray_timeline_edit")
 safeRequireSubModule("xray_edit_page")
+safeRequireSubModule("xray_graph_ui")
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Bottom-panel popup widget and imports for new UI
@@ -844,11 +845,14 @@ function M:closeAllMenus()
     closeWidget(self.active_details_dialog)
     closeWidget(self.return_banner)
     closeWidget(self.active_related_menu)
+    closeWidget(self.active_graph_menu)
+    closeWidget(self.active_graph_pick)
 
     self.mentions_menu = nil; self.char_menu = nil; self.loc_menu = nil
     self.timeline_menu = nil; self.hf_menu = nil; self.xray_menu = nil
     self.terms_menu = nil; self.active_details_dialog = nil; self.return_banner = nil
     self.active_related_menu = nil
+    self.active_graph_menu = nil; self.active_graph_pick = nil
     
     local function executeClear()
         -- 2. Dismiss native KOReader top menu stack
@@ -1296,6 +1300,20 @@ function M:showCharacterDetails(character, opts)
         })
     end
 
+    -- 4b. Series-graph summary (occupation/gender already shown; add relation count)
+    if self.characterGraphSummary then
+        local graph_summary = self:characterGraphSummary(character)
+        if graph_summary and graph_summary ~= "" then
+            table.insert(vg_components, VerticalSpan:new{ width = math.max(6, math.floor(fs * 0.3)) })
+            table.insert(vg_components, TextBoxWidget:new{
+                text = graph_summary,
+                face = Font:getFace("cfont", fs_small),
+                width = title_group_width,
+                alignment = align,
+            })
+        end
+    end
+
     -- 5. Description (no label)
     local display_desc = resolved_desc
     local is_truncated = false
@@ -1360,6 +1378,9 @@ function M:showCharacterDetails(character, opts)
                 self:showMentionsForEntity(character)
             end,
         })
+    end
+    if self.addCharacterGraphButtons then
+        self:addCharacterGraphButtons(action_btns, character, opts)
     end
     if opts and opts.restore_menu_cb then
         table.insert(action_btns, {

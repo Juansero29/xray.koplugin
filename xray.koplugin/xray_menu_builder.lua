@@ -280,6 +280,15 @@ function M:getSubMenuItems()
                                 text = self.loc:t("menu_clear_series_cache") or "Clear Series Cache",
                                 keep_menu_open = true,
                                 callback = function() self:clearSeriesCache() end,
+                            },
+                            {
+                                text = self.loc:t("graph_export_map") or "Export / open character map",
+                                keep_menu_open = true,
+                                callback = function()
+                                    if self.exportAndOpenCharacterMap then
+                                        self:exportAndOpenCharacterMap()
+                                    end
+                                end,
                             }
                         }
                     },

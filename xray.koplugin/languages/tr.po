@@ -769,6 +769,113 @@ msgstr "Tam Kitap Modu"
 msgid "gemini_key_hint"
 msgstr "Google AI Studio'dan ücretsiz Gemini anahtarınızı girin (AQ. veya AIzaSy... ile başlar):"
 
+# en-hash: 1061e417378c4d389981d41d23df85ab
+msgid "graph_add_as_child"
+msgstr "Diğeri çocuk"
+
+# en-hash: 6f496cad4d78c50bbebfc5edde41b516
+msgid "graph_add_as_parent"
+msgstr "Diğeri ebeveyn"
+
+# en-hash: c9c0b42197d64f3b917f79d13de1db82
+msgid "graph_add_asso"
+msgstr "Diğer bağ (müttefik, rakip…)"
+
+# en-hash: 62be3a332821e023eb5438098fff4f92
+msgid "graph_add_relation"
+msgstr "İlişki ekle…"
+
+# en-hash: 9803a8de98f8ea5560023de7774b71b6
+msgid "graph_asso_hint"
+msgstr "Müttefik, Rakip, Mentor…"
+
+# en-hash: cfca2944a1123a538f7e86f127c023c1
+msgid "graph_asso_in"
+msgstr "%s olarak bağlı"
+
+# en-hash: 2df72b8afcb8f414da011e41a0c506eb
+msgid "graph_asso_out"
+msgstr "%s kişisi"
+
+# en-hash: b608b320cef53cab1dd40aabe0316df4
+msgid "graph_asso_prompt"
+msgstr "%s, %s için …"
+
+# en-hash: b3bc8626b6a20b844bca30056ca62cd8
+msgid "graph_character_map"
+msgstr "Karakter haritası"
+
+# en-hash: c713ae47c3182320b4d3b33e605b91ec
+msgid "graph_export_failed"
+msgstr "GEDCOM dosyası dışa aktarılamadı: %s"
+
+# en-hash: c05fc51da8dd14749e8bfefe6cd5befa
+msgid "graph_export_map"
+msgstr "Karakter haritasını dışa aktar / aç"
+
+# en-hash: 21c6039412437e0396306436d75be6b3
+msgid "graph_need_other_person"
+msgstr "İlişki oluşturmadan önce başka bir görünür karakter ekleyin."
+
+# en-hash: 19ae0e8da34ef8e4fa29e06b29d5d875
+msgid "graph_no_person"
+msgstr "Bu karakter henüz seri grafiğinde yok."
+
+# en-hash: cf59023dfaeca027981c678c3985d364
+msgid "graph_no_relations"
+msgstr "Bu noktada kayıtlı ilişki yok."
+
+# en-hash: 477882acf1ba76e83f119591861b1211
+msgid "graph_open_instructions"
+msgstr "Serinin geçerli okuma konumundaki GEDCOM anlık görüntüsü şuraya kaydedildi:\n%s\n\nKarakter haritası sitesi bu e-okuyucudaki dosyayı otomatik yükleyemez. Site açıldıktan sonra dosya seçiciyle bu .ged dosyasını seçin."
+
+# en-hash: 449258aad24002753c1cfc4777607c7c
+msgid "graph_open_site"
+msgstr "Karakter haritası sitesini aç"
+
+# en-hash: b8770b3cf432e1f09ec855085845da8d
+msgid "graph_person_not_in_book"
+msgstr "%s seri grafiğinde var ama bu kitabın X-Ray listesinde yok."
+
+# en-hash: d74e9ef8c169ca1a0e8422b30f773681
+msgid "graph_pick_person"
+msgstr "İlişkili karakter"
+
+# en-hash: 70c014aadd6677b0a97a2a65d2e048f8
+msgid "graph_pick_type"
+msgstr "%s, %s ile nasıl ilişkili?"
+
+# en-hash: e019fac3d48d6c41ff25b558d5c3e53e
+msgid "graph_relations_count"
+msgstr "%d ilişki"
+
+# en-hash: ea96be9e75d8d3d690aedae5040edf2f
+msgid "graph_relationships"
+msgstr "İlişkiler"
+
+# en-hash: a82fea383f121c803741f8de1c209734
+msgid "graph_role_child"
+msgstr "Çocuk"
+
+# en-hash: 30269022e9d8f51beaabb52e5d0de2b7
+msgid "graph_role_parent"
+msgstr "Ebeveyn"
+
+# en-hash: ba3f6a5526b54675d54123702760ddf2
+msgid "graph_role_sibling"
+msgstr "Kardeş"
+
+# en-hash: 784c01f6b735be57175e2f438297c741
+msgid "graph_role_spouse"
+msgstr "Eş"
+
+# en-hash: 12f0b11c714fefbad89784c6cdc6ee4e
+msgid "graph_share_instructions"
+msgstr "Serinin geçerli okuma konumundaki GEDCOM anlık görüntüsü şuraya kaydedildi:\n%s\n\nBu cihaz KOReader içinden tarayıcı açamaz. Dosyayı bir telefona veya bilgisayara kopyalayın, açın:\n%s\nve .ged dosyasını dosya seçiciyle yükleyin."
+
+msgid "graph_sheet_header"
+msgstr "%s — %s"
+
 # en-hash: e743adccf6972021e1bbf252702394d8
 msgid "highlight_menu_btn"
 msgstr "Vurgulama Menüsü"
@@ -1965,6 +2072,7 @@ msgstr "Zaman çizelgesini aç"
 msgid "timeline_offer_text"
 msgstr "Bu kitabı %d gündür okumadınız. Zaman çizelgesi açılsın mı?"
 
+# en-hash: 290612199861c31d1036b185b4e69b75
 msgid "timeline_summary_button"
 msgstr "Özet"
 
@@ -2332,13 +2440,13 @@ msgstr "Otomatik güncelleme dosyası bulunamadı.\n\nGitHub üzerindeki sürüm
 msgid "updater_release_notes_title"
 msgstr "X-Ray %s Sürüm Notları"
 
-# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
-msgid "updater_success_restart"
-msgstr "X-Ray %s başarıyla kuruldu.\n\nGüncellemeyi uygulamak için KOReader'ı yeniden başlatmak ister misiniz?"
-
 # en-hash: 6190f81be3769c5f219523a80bc3aaa1
 msgid "updater_success_quit"
 msgstr "X-Ray %s başarıyla yüklendi.\n\nGüncellemeyi uygulamak için KOReader'dan çıkılsın mı?"
+
+# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
+msgid "updater_success_restart"
+msgstr "X-Ray %s başarıyla kuruldu.\n\nGüncellemeyi uygulamak için KOReader'ı yeniden başlatmak ister misiniz?"
 
 # en-hash: 1d506d775154b17218de18195cf130b3
 msgid "updater_up_to_date"

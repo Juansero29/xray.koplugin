@@ -84,7 +84,9 @@ describe("X-Ray Architecture Contract Spec", function()
                 "cancelTimelineRegeneration", "regenerateTimelineEvent", "showTimelineEditor",
                 "confirmDeleteTimelineEvent", "getTimelineButtons", "addTimelineButtons",
                 "getPromptEntries", "getReaderCorrections", "addIconRow", "applyButtonIcons",
-                "showChoiceCard"
+                "showChoiceCard",
+                "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
+                "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom"
             }
             for _, m in ipairs(expected_ui_methods) do
                 assert.is_not_nil(xray_ui[m], "Missing method on xray_ui: " .. m)
@@ -302,6 +304,26 @@ describe("X-Ray Architecture Contract Spec", function()
             for _, m in ipairs(expected_series_ui_methods) do
                 assert.is_not_nil(xray_series_ui[m], "Missing method on xray_series_ui: " .. m)
                 assert.are.equal("function", type(xray_series_ui[m]), "Expected function for xray_series_ui." .. m)
+            end
+
+            local xray_series_graph = require("xray_series_graph")
+            for _, m in ipairs({
+                "getGraphPath", "getExportPath", "load", "save", "emptyGraph",
+                "feedFromBook", "upsertCharacter", "snapshotAt", "listRelations",
+                "addSpouse", "addParentChild", "addAssociation", "isPersonVisible",
+            }) do
+                assert.are.equal("function", type(xray_series_graph[m]), "Missing xray_series_graph." .. m)
+            end
+            local xray_gedcom = require("xray_gedcom")
+            for _, m in ipairs({ "write", "writeFile", "formatName" }) do
+                assert.are.equal("function", type(xray_gedcom[m]), "Missing xray_gedcom." .. m)
+            end
+            local xray_graph_ui = require("xray_graph_ui")
+            for _, m in ipairs({
+                "addCharacterGraphButtons", "showCharacterRelationships", "exportAndOpenCharacterMap",
+                "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
+            }) do
+                assert.are.equal("function", type(xray_graph_ui[m]), "Missing xray_graph_ui." .. m)
             end
 
             local expected_timeline_summary_methods = {

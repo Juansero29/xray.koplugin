@@ -31,6 +31,7 @@ ALLOWLIST = {
     'ok',                      # "OK"
     'val',                     # "???"
     'unit_book_type_manga',    # "Manga"
+    'graph_sheet_header',      # "%s — %s"
 }
 
 # Per-language allowlist for verified cognates that are legitimately identical to English

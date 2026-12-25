@@ -769,6 +769,113 @@ msgstr "Modo libro completo"
 msgid "gemini_key_hint"
 msgstr "Ingrese su clave gratuita de Gemini desde Google AI Studio (comienza con AQ. o AIzaSy...):"
 
+# en-hash: 1061e417378c4d389981d41d23df85ab
+msgid "graph_add_as_child"
+msgstr "El otro es hijo"
+
+# en-hash: 6f496cad4d78c50bbebfc5edde41b516
+msgid "graph_add_as_parent"
+msgstr "El otro es padre/madre"
+
+# en-hash: c9c0b42197d64f3b917f79d13de1db82
+msgid "graph_add_asso"
+msgstr "Otro vínculo (aliado, rival…)"
+
+# en-hash: 62be3a332821e023eb5438098fff4f92
+msgid "graph_add_relation"
+msgstr "Añadir relación…"
+
+# en-hash: 9803a8de98f8ea5560023de7774b71b6
+msgid "graph_asso_hint"
+msgstr "Aliado, Rival, Mentor…"
+
+# en-hash: cfca2944a1123a538f7e86f127c023c1
+msgid "graph_asso_in"
+msgstr "vinculado como %s"
+
+# en-hash: 2df72b8afcb8f414da011e41a0c506eb
+msgid "graph_asso_out"
+msgstr "%s de"
+
+# en-hash: b608b320cef53cab1dd40aabe0316df4
+msgid "graph_asso_prompt"
+msgstr "%s es … de %s"
+
+# en-hash: b3bc8626b6a20b844bca30056ca62cd8
+msgid "graph_character_map"
+msgstr "Mapa de personajes"
+
+# en-hash: c713ae47c3182320b4d3b33e605b91ec
+msgid "graph_export_failed"
+msgstr "No se pudo exportar el archivo GEDCOM: %s"
+
+# en-hash: c05fc51da8dd14749e8bfefe6cd5befa
+msgid "graph_export_map"
+msgstr "Exportar / abrir mapa de personajes"
+
+# en-hash: 21c6039412437e0396306436d75be6b3
+msgid "graph_need_other_person"
+msgstr "Añade otro personaje visible antes de crear una relación."
+
+# en-hash: 19ae0e8da34ef8e4fa29e06b29d5d875
+msgid "graph_no_person"
+msgstr "Este personaje aún no está en el grafo de la serie."
+
+# en-hash: cf59023dfaeca027981c678c3985d364
+msgid "graph_no_relations"
+msgstr "No hay relaciones registradas en este punto."
+
+# en-hash: 477882acf1ba76e83f119591861b1211
+msgid "graph_open_instructions"
+msgstr "Se guardó una instantánea GEDCOM de la serie en tu posición de lectura en:\n%s\n\nEl sitio del mapa de personajes no puede cargar automáticamente un archivo desde este lector. Cuando se abra el sitio, usa el selector de archivos y elige ese .ged."
+
+# en-hash: 449258aad24002753c1cfc4777607c7c
+msgid "graph_open_site"
+msgstr "Abrir el sitio del mapa de personajes"
+
+# en-hash: b8770b3cf432e1f09ec855085845da8d
+msgid "graph_person_not_in_book"
+msgstr "%s está en el grafo de la serie pero no en la lista X-Ray de este libro."
+
+# en-hash: d74e9ef8c169ca1a0e8422b30f773681
+msgid "graph_pick_person"
+msgstr "Personaje relacionado"
+
+# en-hash: 70c014aadd6677b0a97a2a65d2e048f8
+msgid "graph_pick_type"
+msgstr "¿Cómo está relacionado %s con %s?"
+
+# en-hash: e019fac3d48d6c41ff25b558d5c3e53e
+msgid "graph_relations_count"
+msgstr "%d relación(es)"
+
+# en-hash: ea96be9e75d8d3d690aedae5040edf2f
+msgid "graph_relationships"
+msgstr "Relaciones"
+
+# en-hash: a82fea383f121c803741f8de1c209734
+msgid "graph_role_child"
+msgstr "Hijo"
+
+# en-hash: 30269022e9d8f51beaabb52e5d0de2b7
+msgid "graph_role_parent"
+msgstr "Padre/madre"
+
+# en-hash: ba3f6a5526b54675d54123702760ddf2
+msgid "graph_role_sibling"
+msgstr "Hermano"
+
+# en-hash: 784c01f6b735be57175e2f438297c741
+msgid "graph_role_spouse"
+msgstr "Cónyuge"
+
+# en-hash: 12f0b11c714fefbad89784c6cdc6ee4e
+msgid "graph_share_instructions"
+msgstr "Se guardó una instantánea GEDCOM de la serie en tu posición de lectura en:\n%s\n\nEste dispositivo no puede abrir un navegador desde KOReader. Copia el archivo a un teléfono u ordenador, abre:\n%s\ny carga el .ged con el selector de archivos."
+
+msgid "graph_sheet_header"
+msgstr "%s — %s"
+
 # en-hash: e743adccf6972021e1bbf252702394d8
 msgid "highlight_menu_btn"
 msgstr "Menú de subrayado"
@@ -1965,6 +2072,7 @@ msgstr "Abrir cronología"
 msgid "timeline_offer_text"
 msgstr "No has leído este libro en %d días. ¿Abrir la cronología?"
 
+# en-hash: 290612199861c31d1036b185b4e69b75
 msgid "timeline_summary_button"
 msgstr "Resumen"
 
@@ -2332,13 +2440,13 @@ msgstr "No se encontró ningún archivo de actualización automática.\n\n¿Abri
 msgid "updater_release_notes_title"
 msgstr "Notas de la versión de X-Ray %s"
 
-# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
-msgid "updater_success_restart"
-msgstr "X-Ray %s instalado con éxito.\n\n¿Reiniciar KOReader para aplicar?"
-
 # en-hash: 6190f81be3769c5f219523a80bc3aaa1
 msgid "updater_success_quit"
 msgstr "X-Ray %s se instaló correctamente.\n\n¿Salir de KOReader para aplicar la actualización?"
+
+# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
+msgid "updater_success_restart"
+msgstr "X-Ray %s instalado con éxito.\n\n¿Reiniciar KOReader para aplicar?"
 
 # en-hash: 1d506d775154b17218de18195cf130b3
 msgid "updater_up_to_date"

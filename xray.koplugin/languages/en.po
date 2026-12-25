@@ -578,6 +578,87 @@ msgstr "Full Book Mode"
 msgid "gemini_key_hint"
 msgstr "Enter your free Gemini key from Google AI Studio (starts with AQ. or AIzaSy...):"
 
+msgid "graph_add_as_child"
+msgstr "Other is child"
+
+msgid "graph_add_as_parent"
+msgstr "Other is parent"
+
+msgid "graph_add_asso"
+msgstr "Other link (ally, rival…)"
+
+msgid "graph_add_relation"
+msgstr "Add relationship…"
+
+msgid "graph_asso_hint"
+msgstr "Ally, Rival, Mentor…"
+
+msgid "graph_asso_in"
+msgstr "linked as %s"
+
+msgid "graph_asso_out"
+msgstr "%s of"
+
+msgid "graph_asso_prompt"
+msgstr "%s is … of %s"
+
+msgid "graph_character_map"
+msgstr "Character map"
+
+msgid "graph_export_failed"
+msgstr "Could not export the GEDCOM file: %s"
+
+msgid "graph_export_map"
+msgstr "Export / open character map"
+
+msgid "graph_need_other_person"
+msgstr "Add another visible character before creating a relationship."
+
+msgid "graph_no_person"
+msgstr "This character is not in the series graph yet."
+
+msgid "graph_no_relations"
+msgstr "No relationships recorded at this point."
+
+msgid "graph_open_instructions"
+msgstr "A GEDCOM snapshot of the series at your current reading position was saved to:\n%s\n\nThe character-map website cannot load a file from this e-reader automatically. After the site opens, use the file picker and choose that .ged file."
+
+msgid "graph_open_site"
+msgstr "Open character map site"
+
+msgid "graph_person_not_in_book"
+msgstr "%s is in the series graph but not in this book's X-Ray list."
+
+msgid "graph_pick_person"
+msgstr "Related character"
+
+msgid "graph_pick_type"
+msgstr "How is %s related to %s?"
+
+msgid "graph_relations_count"
+msgstr "%d relationship(s)"
+
+msgid "graph_relationships"
+msgstr "Relationships"
+
+msgid "graph_role_child"
+msgstr "Child"
+
+msgid "graph_role_parent"
+msgstr "Parent"
+
+msgid "graph_role_sibling"
+msgstr "Sibling"
+
+msgid "graph_role_spouse"
+msgstr "Spouse"
+
+msgid "graph_share_instructions"
+msgstr "A GEDCOM snapshot of the series at your current reading position was saved to:\n%s\n\nThis device cannot open a browser from KOReader. Copy the file to a phone or computer, open:\n%s\nand load the .ged with the file picker."
+
+msgid "graph_sheet_header"
+msgstr "%s — %s"
+
 msgid "highlight_menu_btn"
 msgstr "Highlight Menu"
 
@@ -1751,11 +1832,11 @@ msgstr "No automatic update file was found.\n\nOpen the releases page on GitHub?
 msgid "updater_release_notes_title"
 msgstr "X-Ray %s Release Notes"
 
-msgid "updater_success_restart"
-msgstr "X-Ray %s successfully installed.\n\nRestart KOReader to apply the update?"
-
 msgid "updater_success_quit"
 msgstr "X-Ray %s successfully installed.\n\nQuit KOReader to apply the update?"
+
+msgid "updater_success_restart"
+msgstr "X-Ray %s successfully installed.\n\nRestart KOReader to apply the update?"
 
 msgid "updater_up_to_date"
 msgstr "X-Ray is up to date (%s)."

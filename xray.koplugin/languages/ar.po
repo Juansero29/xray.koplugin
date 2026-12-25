@@ -769,6 +769,113 @@ msgstr "وضع الكتاب الكامل"
 msgid "gemini_key_hint"
 msgstr "أدخل مفتاح Gemini المجاني من Google AI Studio (يبدأ بـ AQ. أو AIzaSy...):"
 
+# en-hash: 1061e417378c4d389981d41d23df85ab
+msgid "graph_add_as_child"
+msgstr "الآخر ابن"
+
+# en-hash: 6f496cad4d78c50bbebfc5edde41b516
+msgid "graph_add_as_parent"
+msgstr "الآخر والد"
+
+# en-hash: c9c0b42197d64f3b917f79d13de1db82
+msgid "graph_add_asso"
+msgstr "رابط آخر (حليف، خصم…)"
+
+# en-hash: 62be3a332821e023eb5438098fff4f92
+msgid "graph_add_relation"
+msgstr "إضافة علاقة…"
+
+# en-hash: 9803a8de98f8ea5560023de7774b71b6
+msgid "graph_asso_hint"
+msgstr "حليف، خصم، موجّه…"
+
+# en-hash: cfca2944a1123a538f7e86f127c023c1
+msgid "graph_asso_in"
+msgstr "مرتبط بصفة %s"
+
+# en-hash: 2df72b8afcb8f414da011e41a0c506eb
+msgid "graph_asso_out"
+msgstr "%s لـ"
+
+# en-hash: b608b320cef53cab1dd40aabe0316df4
+msgid "graph_asso_prompt"
+msgstr "%s هو … لـ %s"
+
+# en-hash: b3bc8626b6a20b844bca30056ca62cd8
+msgid "graph_character_map"
+msgstr "خريطة الشخصيات"
+
+# en-hash: c713ae47c3182320b4d3b33e605b91ec
+msgid "graph_export_failed"
+msgstr "تعذّر تصدير ملف GEDCOM: %s"
+
+# en-hash: c05fc51da8dd14749e8bfefe6cd5befa
+msgid "graph_export_map"
+msgstr "تصدير / فتح خريطة الشخصيات"
+
+# en-hash: 21c6039412437e0396306436d75be6b3
+msgid "graph_need_other_person"
+msgstr "أضف شخصية ظاهرة أخرى قبل إنشاء علاقة."
+
+# en-hash: 19ae0e8da34ef8e4fa29e06b29d5d875
+msgid "graph_no_person"
+msgstr "هذه الشخصية ليست بعد في مخطط السلسلة."
+
+# en-hash: cf59023dfaeca027981c678c3985d364
+msgid "graph_no_relations"
+msgstr "لا توجد علاقات مسجّلة عند هذه النقطة."
+
+# en-hash: 477882acf1ba76e83f119591861b1211
+msgid "graph_open_instructions"
+msgstr "حُفظت لقطة GEDCOM للسلسلة عند موضع قراءتك الحالي في:\n%s\n\nلا يستطيع موقع خريطة الشخصيات تحميل ملف من هذا القارئ تلقائيًا. بعد فتح الموقع استخدم منتقي الملفات واختر ملف .ged."
+
+# en-hash: 449258aad24002753c1cfc4777607c7c
+msgid "graph_open_site"
+msgstr "فتح موقع خريطة الشخصيات"
+
+# en-hash: b8770b3cf432e1f09ec855085845da8d
+msgid "graph_person_not_in_book"
+msgstr "%s موجود في مخطط السلسلة لكنه ليس في قائمة X-Ray لهذا الكتاب."
+
+# en-hash: d74e9ef8c169ca1a0e8422b30f773681
+msgid "graph_pick_person"
+msgstr "شخصية مرتبطة"
+
+# en-hash: 70c014aadd6677b0a97a2a65d2e048f8
+msgid "graph_pick_type"
+msgstr "كيف يرتبط %s بـ %s؟"
+
+# en-hash: e019fac3d48d6c41ff25b558d5c3e53e
+msgid "graph_relations_count"
+msgstr "%d علاقة"
+
+# en-hash: ea96be9e75d8d3d690aedae5040edf2f
+msgid "graph_relationships"
+msgstr "العلاقات"
+
+# en-hash: a82fea383f121c803741f8de1c209734
+msgid "graph_role_child"
+msgstr "ابن"
+
+# en-hash: 30269022e9d8f51beaabb52e5d0de2b7
+msgid "graph_role_parent"
+msgstr "والد"
+
+# en-hash: ba3f6a5526b54675d54123702760ddf2
+msgid "graph_role_sibling"
+msgstr "أخ"
+
+# en-hash: 784c01f6b735be57175e2f438297c741
+msgid "graph_role_spouse"
+msgstr "زوج"
+
+# en-hash: 12f0b11c714fefbad89784c6cdc6ee4e
+msgid "graph_share_instructions"
+msgstr "حُفظت لقطة GEDCOM للسلسلة عند موضع قراءتك الحالي في:\n%s\n\nلا يستطيع هذا الجهاز فتح متصفح من KOReader. انسخ الملف إلى هاتف أو حاسوب، وافتح:\n%s\nثم حمّل ملف .ged عبر منتقي الملفات."
+
+msgid "graph_sheet_header"
+msgstr "%s — %s"
+
 # en-hash: e743adccf6972021e1bbf252702394d8
 msgid "highlight_menu_btn"
 msgstr "قائمة التظليل"
@@ -1965,6 +2072,7 @@ msgstr "فتح الجدول الزمني"
 msgid "timeline_offer_text"
 msgstr "لم تقرأ هذا الكتاب منذ %d أيام. هل تريد فتح الجدول الزمني؟"
 
+# en-hash: 290612199861c31d1036b185b4e69b75
 msgid "timeline_summary_button"
 msgstr "ملخص"
 
@@ -2332,13 +2440,13 @@ msgstr "لم يتم العثور على ملف تحديث تلقائي.\n\nهل 
 msgid "updater_release_notes_title"
 msgstr "ملاحظات إصدار X-Ray %s"
 
-# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
-msgid "updater_success_restart"
-msgstr "تم تثبيت X-Ray %s بنجاح.\n\nهل تريد إعادة تشغيل KOReader لتطبيق التحديث؟"
-
 # en-hash: 6190f81be3769c5f219523a80bc3aaa1
 msgid "updater_success_quit"
 msgstr "تم تثبيت X-Ray %s بنجاح.\n\nهل تريد إنهاء KOReader لتطبيق التحديث؟"
+
+# en-hash: fa243c194c72bb2d6c10dfad7c375cf3
+msgid "updater_success_restart"
+msgstr "تم تثبيت X-Ray %s بنجاح.\n\nهل تريد إعادة تشغيل KOReader لتطبيق التحديث؟"
 
 # en-hash: 1d506d775154b17218de18195cf130b3
 msgid "updater_up_to_date"
