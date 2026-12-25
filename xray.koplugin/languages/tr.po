@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Karakter haritasını dışa aktar / aç"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "%d kişi, %d aile, %d bağ içe aktarıldı."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "GEDCOM dosyası içe aktarılamadı: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "%s içe aktar"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Karakter haritası / GEDCOM içe aktar"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "GEDCOM dosyası bulunamadı. Cihaza bir .ged dosyası kopyalayıp yeniden deneyin."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Bir GEDCOM dosyası seçin"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Önceki Kitaplar ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Önceki]"
+
+msgid "series_scan_analyze_now"
+msgstr "İlişkileri analiz et"
+
+msgid "series_scan_analyze_offer"
+msgstr "Tarama bitti. Bilinen karakterler arasındaki ilişkiler şimdi analiz edilsin mi?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nBaşlangıç: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Bir seri taraması çalışıyor. Bu kitabı önceden üretmeden önce duraklatın."
+
+msgid "series_scan_cancel"
+msgstr "Taramayı iptal et"
+
+msgid "series_scan_cancelled"
+msgstr "Seri taraması iptal edildi."
+
+msgid "series_scan_change_start"
+msgstr "Başka bir bölüm seç"
+
+msgid "series_scan_continue"
+msgstr "Seçilen kitaplarla devam et"
+
+msgid "series_scan_current"
+msgstr "(geçerli)"
+
+msgid "series_scan_done"
+msgstr "Seri taraması bitti."
+
+msgid "series_scan_error"
+msgstr "Seri taraması durdu: %s"
+
+msgid "series_scan_later"
+msgstr "Sonra"
+
+msgid "series_scan_low_memory"
+msgstr "Seri taraması duraklatıldı: bellek yetersiz."
+
+msgid "series_scan_menu"
+msgstr "Seri kitaplarını tara"
+
+msgid "series_scan_no_books"
+msgstr "Seri kitabı seçilmedi."
+
+msgid "series_scan_none_found"
+msgstr "Bu cihazda seri kitabı bulunamadı."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Sürdürülecek duraklatılmış seri taraması yok."
+
+msgid "series_scan_open_failed"
+msgstr "%s açılamadı: %s"
+
+msgid "series_scan_pause"
+msgstr "Duraklat"
+
+msgid "series_scan_paused"
+msgstr "Seri taraması duraklatıldı."
+
+msgid "series_scan_paused_menu"
+msgstr "Seri taraması duraklatıldı"
+
+msgid "series_scan_pick_books"
+msgstr "Taranacak seri kitaplarını seçin"
+
+msgid "series_scan_pick_start"
+msgstr "%s için başlangıç bölümü"
+
+msgid "series_scan_progress"
+msgstr "Seri taraması: cilt %s, bölüm %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Sürdür"
+
+msgid "series_scan_resume_hint"
+msgstr "Bir seri taraması duraklatıldı. Seri Bağlamı'ndan sürdürün."
+
+msgid "series_scan_review"
+msgstr "Bu kitaplar arka planda taransın mı?"
+
+msgid "series_scan_start"
+msgstr "Taramayı başlat"
+
+msgid "series_scan_started"
+msgstr "Seri taraması arka planda başladı."
+
+msgid "series_scan_use_default"
+msgstr "Bu başlangıç bölümünü kullan"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

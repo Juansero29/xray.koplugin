@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Exportar / abrir mapa de personagens"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "%d pessoas, %d famílias e %d associações importadas."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Não foi possível importar o arquivo GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Importar %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Importar mapa de personagens / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Nenhum arquivo GEDCOM encontrado. Copie um arquivo .ged para o aparelho e tente de novo."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Escolher um arquivo GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Livros Anteriores ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Anterior]"
+
+msgid "series_scan_analyze_now"
+msgstr "Analisar relações"
+
+msgid "series_scan_analyze_offer"
+msgstr "Varredura concluída. Analisar agora as relações entre personagens conhecidos?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nComeçar em: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Há uma varredura da série em andamento. Pause-a antes de pré-gerar este livro."
+
+msgid "series_scan_cancel"
+msgstr "Cancelar varredura"
+
+msgid "series_scan_cancelled"
+msgstr "Varredura da série cancelada."
+
+msgid "series_scan_change_start"
+msgstr "Escolher outro capítulo"
+
+msgid "series_scan_continue"
+msgstr "Continuar com os livros selecionados"
+
+msgid "series_scan_current"
+msgstr "(atual)"
+
+msgid "series_scan_done"
+msgstr "Varredura da série concluída."
+
+msgid "series_scan_error"
+msgstr "Varredura da série interrompida: %s"
+
+msgid "series_scan_later"
+msgstr "Mais tarde"
+
+msgid "series_scan_low_memory"
+msgstr "Varredura da série pausada: memória insuficiente."
+
+msgid "series_scan_menu"
+msgstr "Escanear livros da série"
+
+msgid "series_scan_no_books"
+msgstr "Nenhum livro da série selecionado."
+
+msgid "series_scan_none_found"
+msgstr "Nenhum livro da série foi encontrado neste aparelho."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Não há varredura da série pausada para retomar."
+
+msgid "series_scan_open_failed"
+msgstr "Não foi possível abrir %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Pausar"
+
+msgid "series_scan_paused"
+msgstr "Varredura da série pausada."
+
+msgid "series_scan_paused_menu"
+msgstr "Varredura da série pausada"
+
+msgid "series_scan_pick_books"
+msgstr "Escolher livros da série para escanear"
+
+msgid "series_scan_pick_start"
+msgstr "Capítulo inicial de %s"
+
+msgid "series_scan_progress"
+msgstr "Varredura da série: tomo %s, capítulo %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Retomar"
+
+msgid "series_scan_resume_hint"
+msgstr "Há uma varredura da série pausada. Retome em Contexto da série."
+
+msgid "series_scan_review"
+msgstr "Escanear estes livros em segundo plano?"
+
+msgid "series_scan_start"
+msgstr "Iniciar escaneamento"
+
+msgid "series_scan_started"
+msgstr "Varredura da série iniciada em segundo plano."
+
+msgid "series_scan_use_default"
+msgstr "Usar este capítulo inicial"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

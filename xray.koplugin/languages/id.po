@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Ekspor / buka peta karakter"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "%d orang, %d keluarga, %d hubungan diimpor."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Tidak dapat mengimpor berkas GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Impor %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Impor peta tokoh / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Berkas GEDCOM tidak ditemukan. Salin berkas .ged ke perangkat lalu coba lagi."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Pilih berkas GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Buku Sebelumnya ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Sebelumnya]"
+
+msgid "series_scan_analyze_now"
+msgstr "Analisis hubungan"
+
+msgid "series_scan_analyze_offer"
+msgstr "Pemindaian selesai. Analisis hubungan antar tokoh yang dikenal sekarang?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nMulai dari: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Pemindaian seri sedang berjalan. Jeda dulu sebelum membuat buku ini."
+
+msgid "series_scan_cancel"
+msgstr "Batalkan pemindaian"
+
+msgid "series_scan_cancelled"
+msgstr "Pemindaian seri dibatalkan."
+
+msgid "series_scan_change_start"
+msgstr "Pilih bab lain"
+
+msgid "series_scan_continue"
+msgstr "Lanjutkan dengan buku yang dipilih"
+
+msgid "series_scan_current"
+msgstr "(saat ini)"
+
+msgid "series_scan_done"
+msgstr "Pemindaian seri selesai."
+
+msgid "series_scan_error"
+msgstr "Pemindaian seri berhenti: %s"
+
+msgid "series_scan_later"
+msgstr "Nanti"
+
+msgid "series_scan_low_memory"
+msgstr "Pemindaian seri dijeda: memori rendah."
+
+msgid "series_scan_menu"
+msgstr "Pindai buku seri"
+
+msgid "series_scan_no_books"
+msgstr "Tidak ada buku seri yang dipilih."
+
+msgid "series_scan_none_found"
+msgstr "Tidak ada buku seri di perangkat ini."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Tidak ada pemindaian seri yang dijeda."
+
+msgid "series_scan_open_failed"
+msgstr "Tidak dapat membuka %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Jeda"
+
+msgid "series_scan_paused"
+msgstr "Pemindaian seri dijeda."
+
+msgid "series_scan_paused_menu"
+msgstr "Pemindaian seri dijeda"
+
+msgid "series_scan_pick_books"
+msgstr "Pilih buku seri untuk dipindai"
+
+msgid "series_scan_pick_start"
+msgstr "Bab awal untuk %s"
+
+msgid "series_scan_progress"
+msgstr "Pindai seri: jilid %s, bab %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Lanjutkan"
+
+msgid "series_scan_resume_hint"
+msgstr "Pemindaian seri dijeda. Lanjutkan dari Konteks seri."
+
+msgid "series_scan_review"
+msgstr "Pindai buku-buku ini di latar belakang?"
+
+msgid "series_scan_start"
+msgstr "Mulai pindai"
+
+msgid "series_scan_started"
+msgstr "Pemindaian seri dimulai di latar belakang."
+
+msgid "series_scan_use_default"
+msgstr "Gunakan bab awal ini"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

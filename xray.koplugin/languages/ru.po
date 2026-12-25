@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Экспорт / открыть карту персонажей"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "Импортировано: %d персонажей, %d семей, %d связей."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Не удалось импортировать файл GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Импортировать %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Импорт карты персонажей / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Файл GEDCOM не найден. Скопируйте файл .ged на устройство и повторите."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Выберите файл GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Предыдущие книги ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Предыдущие]"
+
+msgid "series_scan_analyze_now"
+msgstr "Анализировать связи"
+
+msgid "series_scan_analyze_offer"
+msgstr "Сканирование завершено. Проанализировать связи между известными персонажами?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nНачать с: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Идёт сканирование серии. Приостановите его перед генерацией этой книги."
+
+msgid "series_scan_cancel"
+msgstr "Отменить сканирование"
+
+msgid "series_scan_cancelled"
+msgstr "Сканирование серии отменено."
+
+msgid "series_scan_change_start"
+msgstr "Выбрать другую главу"
+
+msgid "series_scan_continue"
+msgstr "Продолжить с выбранными книгами"
+
+msgid "series_scan_current"
+msgstr "(текущая)"
+
+msgid "series_scan_done"
+msgstr "Сканирование серии завершено."
+
+msgid "series_scan_error"
+msgstr "Сканирование серии остановлено: %s"
+
+msgid "series_scan_later"
+msgstr "Позже"
+
+msgid "series_scan_low_memory"
+msgstr "Сканирование серии приостановлено: мало памяти."
+
+msgid "series_scan_menu"
+msgstr "Сканировать книги серии"
+
+msgid "series_scan_no_books"
+msgstr "Книги серии не выбраны."
+
+msgid "series_scan_none_found"
+msgstr "На этом устройстве не найдены книги серии."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Нет приостановленного сканирования серии."
+
+msgid "series_scan_open_failed"
+msgstr "Не удалось открыть %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Пауза"
+
+msgid "series_scan_paused"
+msgstr "Сканирование серии приостановлено."
+
+msgid "series_scan_paused_menu"
+msgstr "Сканирование серии на паузе"
+
+msgid "series_scan_pick_books"
+msgstr "Выберите книги серии для сканирования"
+
+msgid "series_scan_pick_start"
+msgstr "Начальная глава для %s"
+
+msgid "series_scan_progress"
+msgstr "Скан серии: том %s, глава %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Продолжить"
+
+msgid "series_scan_resume_hint"
+msgstr "Сканирование серии на паузе. Продолжите его в разделе «Контекст серии»."
+
+msgid "series_scan_review"
+msgstr "Сканировать эти книги в фоне?"
+
+msgid "series_scan_start"
+msgstr "Начать сканирование"
+
+msgid "series_scan_started"
+msgstr "Сканирование серии запущено в фоне."
+
+msgid "series_scan_use_default"
+msgstr "Использовать эту начальную главу"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

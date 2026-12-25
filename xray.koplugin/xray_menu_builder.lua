@@ -272,6 +272,20 @@ function M:getSubMenuItems()
                                 callback = function() self:manualFetchSeriesContext() end,
                             },
                             {
+                                text_func = function()
+                                    if self.getSeriesScanProgressText then
+                                        return self:getSeriesScanProgressText()
+                                    end
+                                    return self.loc:t("series_scan_menu") or "Scan series books"
+                                end,
+                                keep_menu_open = true,
+                                callback = function()
+                                    if self.showSeriesScanDialog then
+                                        self:showSeriesScanDialog()
+                                    end
+                                end,
+                            },
+                            {
                                 text = self.loc:t("menu_manage_series") or "Manage Series…",
                                 keep_menu_open = true,
                                 callback = function() self:showManageSeriesDialog() end,

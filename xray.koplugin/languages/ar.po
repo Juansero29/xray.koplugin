@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "تصدير / فتح خريطة الشخصيات"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "تم استيراد %d شخصاً و%d عائلة و%d علاقة."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "تعذر استيراد ملف GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "استيراد %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "استيراد خريطة الشخصيات / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "لم يتم العثور على ملف GEDCOM. انسخ ملف .ged إلى الجهاز ثم أعد المحاولة."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "اختر ملف GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── الكتب السابقة ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[سابق]"
+
+msgid "series_scan_analyze_now"
+msgstr "تحليل العلاقات"
+
+msgid "series_scan_analyze_offer"
+msgstr "اكتمل المسح. هل تريد تحليل العلاقات بين الشخصيات المعروفة الآن؟"
+
+msgid "series_scan_book_start"
+msgstr "%s\nالبدء من: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "هناك مسح للسلسلة قيد التشغيل. أوقفه مؤقتاً قبل توليد هذا الكتاب."
+
+msgid "series_scan_cancel"
+msgstr "إلغاء المسح"
+
+msgid "series_scan_cancelled"
+msgstr "أُلغي مسح السلسلة."
+
+msgid "series_scan_change_start"
+msgstr "اختيار فصل آخر"
+
+msgid "series_scan_continue"
+msgstr "المتابعة بالكتب المحددة"
+
+msgid "series_scan_current"
+msgstr "(الحالي)"
+
+msgid "series_scan_done"
+msgstr "اكتمل مسح السلسلة."
+
+msgid "series_scan_error"
+msgstr "توقف مسح السلسلة: %s"
+
+msgid "series_scan_later"
+msgstr "لاحقاً"
+
+msgid "series_scan_low_memory"
+msgstr "أُوقف مسح السلسلة مؤقتاً: الذاكرة منخفضة."
+
+msgid "series_scan_menu"
+msgstr "مسح كتب السلسلة"
+
+msgid "series_scan_no_books"
+msgstr "لم يتم تحديد كتب من السلسلة."
+
+msgid "series_scan_none_found"
+msgstr "لم يتم العثور على كتب السلسلة على هذا الجهاز."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "لا يوجد مسح سلسلة متوقف لاستئنافه."
+
+msgid "series_scan_open_failed"
+msgstr "تعذر فتح %s: %s"
+
+msgid "series_scan_pause"
+msgstr "إيقاف مؤقت"
+
+msgid "series_scan_paused"
+msgstr "مسح السلسلة متوقف مؤقتاً."
+
+msgid "series_scan_paused_menu"
+msgstr "مسح السلسلة متوقف مؤقتاً"
+
+msgid "series_scan_pick_books"
+msgstr "اختر كتب السلسلة للمسح"
+
+msgid "series_scan_pick_start"
+msgstr "فصل البداية لـ %s"
+
+msgid "series_scan_progress"
+msgstr "مسح السلسلة: الجزء %s، الفصل %s/%s"
+
+msgid "series_scan_resume"
+msgstr "استئناف"
+
+msgid "series_scan_resume_hint"
+msgstr "مسح السلسلة متوقف مؤقتاً. استأنفه من سياق السلسلة."
+
+msgid "series_scan_review"
+msgstr "هل تريد مسح هذه الكتب في الخلفية؟"
+
+msgid "series_scan_start"
+msgstr "بدء المسح"
+
+msgid "series_scan_started"
+msgstr "بدأ مسح السلسلة في الخلفية."
+
+msgid "series_scan_use_default"
+msgstr "استخدام فصل البداية هذا"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

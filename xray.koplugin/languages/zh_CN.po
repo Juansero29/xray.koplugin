@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "导出 / 打开人物图谱"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "已导入 %d 个人物、%d 个家庭、%d 条关系。"
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "无法导入 GEDCOM 文件：%s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "导入 %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "导入人物图谱 / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "未找到 GEDCOM 文件。请将 .ged 文件复制到设备后重试。"
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "选择 GEDCOM 文件"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── 前作回顾 ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[前序]"
+
+msgid "series_scan_analyze_now"
+msgstr "分析关系"
+
+msgid "series_scan_analyze_offer"
+msgstr "扫描完成。现在分析已知人物之间的关系吗？"
+
+msgid "series_scan_book_start"
+msgstr "%s\n起始章节：%s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "系列扫描正在进行。请先暂停，再预生成此书。"
+
+msgid "series_scan_cancel"
+msgstr "取消扫描"
+
+msgid "series_scan_cancelled"
+msgstr "系列扫描已取消。"
+
+msgid "series_scan_change_start"
+msgstr "选择其他章节"
+
+msgid "series_scan_continue"
+msgstr "继续扫描所选图书"
+
+msgid "series_scan_current"
+msgstr "(当前)"
+
+msgid "series_scan_done"
+msgstr "系列扫描已完成。"
+
+msgid "series_scan_error"
+msgstr "系列扫描已停止：%s"
+
+msgid "series_scan_later"
+msgstr "稍后"
+
+msgid "series_scan_low_memory"
+msgstr "系列扫描已暂停：内存不足。"
+
+msgid "series_scan_menu"
+msgstr "扫描系列图书"
+
+msgid "series_scan_no_books"
+msgstr "未选择系列图书。"
+
+msgid "series_scan_none_found"
+msgstr "此设备上未找到系列图书。"
+
+msgid "series_scan_nothing_to_resume"
+msgstr "没有可继续的已暂停系列扫描。"
+
+msgid "series_scan_open_failed"
+msgstr "无法打开 %s：%s"
+
+msgid "series_scan_pause"
+msgstr "暂停"
+
+msgid "series_scan_paused"
+msgstr "系列扫描已暂停。"
+
+msgid "series_scan_paused_menu"
+msgstr "系列扫描已暂停"
+
+msgid "series_scan_pick_books"
+msgstr "选择要扫描的系列图书"
+
+msgid "series_scan_pick_start"
+msgstr "%s 的起始章节"
+
+msgid "series_scan_progress"
+msgstr "系列扫描：第 %s 卷，第 %s/%s 章"
+
+msgid "series_scan_resume"
+msgstr "继续"
+
+msgid "series_scan_resume_hint"
+msgstr "系列扫描已暂停。可在系列上下文中继续。"
+
+msgid "series_scan_review"
+msgstr "在后台扫描这些图书吗？"
+
+msgid "series_scan_start"
+msgstr "开始扫描"
+
+msgid "series_scan_started"
+msgstr "系列扫描已在后台开始。"
+
+msgid "series_scan_use_default"
+msgstr "使用此起始章节"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

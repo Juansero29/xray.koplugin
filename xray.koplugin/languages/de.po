@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Figurenkarte exportieren / öffnen"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "%d Personen, %d Familien, %d Verbindungen importiert."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "GEDCOM-Datei konnte nicht importiert werden: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "%s importieren"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Figurenkarte / GEDCOM importieren"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Keine GEDCOM-Datei gefunden. Kopieren Sie eine .ged-Datei auf das Gerät und versuchen Sie es erneut."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "GEDCOM-Datei auswählen"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Vorherige Bücher ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Vorherige]"
+
+msgid "series_scan_analyze_now"
+msgstr "Beziehungen analysieren"
+
+msgid "series_scan_analyze_offer"
+msgstr "Scan abgeschlossen. Beziehungen unter bekannten Figuren jetzt analysieren?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nStart bei: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Ein Serienscan läuft. Pausieren Sie ihn, bevor Sie dieses Buch vorgenerieren."
+
+msgid "series_scan_cancel"
+msgstr "Scan abbrechen"
+
+msgid "series_scan_cancelled"
+msgstr "Serienscan abgebrochen."
+
+msgid "series_scan_change_start"
+msgstr "Anderes Kapitel wählen"
+
+msgid "series_scan_continue"
+msgstr "Mit den ausgewählten Büchern fortfahren"
+
+msgid "series_scan_current"
+msgstr "(aktuell)"
+
+msgid "series_scan_done"
+msgstr "Serienscan abgeschlossen."
+
+msgid "series_scan_error"
+msgstr "Serienscan gestoppt: %s"
+
+msgid "series_scan_later"
+msgstr "Später"
+
+msgid "series_scan_low_memory"
+msgstr "Serienscan pausiert: zu wenig Speicher."
+
+msgid "series_scan_menu"
+msgstr "Serienbücher scannen"
+
+msgid "series_scan_no_books"
+msgstr "Keine Serienbücher ausgewählt."
+
+msgid "series_scan_none_found"
+msgstr "Auf diesem Gerät wurden keine Serienbücher gefunden."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Kein pausierter Serienscan zum Fortsetzen."
+
+msgid "series_scan_open_failed"
+msgstr "%s konnte nicht geöffnet werden: %s"
+
+msgid "series_scan_pause"
+msgstr "Pausieren"
+
+msgid "series_scan_paused"
+msgstr "Serienscan pausiert."
+
+msgid "series_scan_paused_menu"
+msgstr "Serienscan pausiert"
+
+msgid "series_scan_pick_books"
+msgstr "Serienbücher zum Scannen auswählen"
+
+msgid "series_scan_pick_start"
+msgstr "Startkapitel für %s"
+
+msgid "series_scan_progress"
+msgstr "Serienscan: Band %s, Kapitel %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Fortsetzen"
+
+msgid "series_scan_resume_hint"
+msgstr "Ein Serienscan ist pausiert. Fortsetzen unter Serienkontext."
+
+msgid "series_scan_review"
+msgstr "Diese Bücher im Hintergrund scannen?"
+
+msgid "series_scan_start"
+msgstr "Scan starten"
+
+msgid "series_scan_started"
+msgstr "Serienscan im Hintergrund gestartet."
+
+msgid "series_scan_use_default"
+msgstr "Dieses Startkapitel verwenden"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

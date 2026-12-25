@@ -697,6 +697,11 @@ function M:importGedcomFile(path, opts)
     }
     local stats
     graph, stats = store:importParsedGedcom(graph, latest, import_ctx)
+    graph.gedcom_coverage = {
+        book_index = book_index,
+        through_chapter = import_ctx.import_chapter,
+        path = path,
+    }
     store:save(ctx.slug, graph)
     self._series_graph = graph
     self._series_graph_ctx = ctx

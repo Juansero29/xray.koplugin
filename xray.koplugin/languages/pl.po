@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Eksportuj / otwórz mapę postaci"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "Zaimportowano %d osób, %d rodzin i %d powiązań."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Nie można zaimportować pliku GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Importuj %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Importuj mapę postaci / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Nie znaleziono pliku GEDCOM. Skopiuj plik .ged na urządzenie i spróbuj ponownie."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Wybierz plik GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Poprzednie tomy ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Poprzednie]"
+
+msgid "series_scan_analyze_now"
+msgstr "Analizuj relacje"
+
+msgid "series_scan_analyze_offer"
+msgstr "Skanowanie zakończone. Przeanalizować teraz relacje między znanymi postaciami?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nZacznij od: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Trwa skanowanie serii. Wstrzymaj je przed wygenerowaniem tej książki."
+
+msgid "series_scan_cancel"
+msgstr "Anuluj skanowanie"
+
+msgid "series_scan_cancelled"
+msgstr "Skanowanie serii anulowane."
+
+msgid "series_scan_change_start"
+msgstr "Wybierz inny rozdział"
+
+msgid "series_scan_continue"
+msgstr "Kontynuuj z wybranymi książkami"
+
+msgid "series_scan_current"
+msgstr "(bieżąca)"
+
+msgid "series_scan_done"
+msgstr "Skanowanie serii zakończone."
+
+msgid "series_scan_error"
+msgstr "Skanowanie serii zatrzymane: %s"
+
+msgid "series_scan_later"
+msgstr "Później"
+
+msgid "series_scan_low_memory"
+msgstr "Skanowanie serii wstrzymane: za mało pamięci."
+
+msgid "series_scan_menu"
+msgstr "Skanuj książki serii"
+
+msgid "series_scan_no_books"
+msgstr "Nie wybrano książek serii."
+
+msgid "series_scan_none_found"
+msgstr "Na tym urządzeniu nie znaleziono książek serii."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Brak wstrzymanego skanowania serii do wznowienia."
+
+msgid "series_scan_open_failed"
+msgstr "Nie można otworzyć %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Wstrzymaj"
+
+msgid "series_scan_paused"
+msgstr "Skanowanie serii wstrzymane."
+
+msgid "series_scan_paused_menu"
+msgstr "Skanowanie serii wstrzymane"
+
+msgid "series_scan_pick_books"
+msgstr "Wybierz książki serii do skanowania"
+
+msgid "series_scan_pick_start"
+msgstr "Rozdział początkowy dla %s"
+
+msgid "series_scan_progress"
+msgstr "Skan serii: tom %s, rozdział %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Wznów"
+
+msgid "series_scan_resume_hint"
+msgstr "Skanowanie serii jest wstrzymane. Wznów je w Kontekście serii."
+
+msgid "series_scan_review"
+msgstr "Skanować te książki w tle?"
+
+msgid "series_scan_start"
+msgstr "Rozpocznij skan"
+
+msgid "series_scan_started"
+msgstr "Skanowanie serii rozpoczęte w tle."
+
+msgid "series_scan_use_default"
+msgstr "Użyj tego rozdziału początkowego"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Експорт / відкрити карту персонажей"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "Імпортовано %d осіб, %d родин, %d зв'язків."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Не вдалося імпортувати файл GEDCOM: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Імпортувати %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Імпорт мапи персонажів / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Файл GEDCOM не знайдено. Скопіюйте файл .ged на пристрій і спробуйте знову."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Виберіть файл GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Попередні книги ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Попередні]"
+
+msgid "series_scan_analyze_now"
+msgstr "Аналізувати зв'язки"
+
+msgid "series_scan_analyze_offer"
+msgstr "Сканування завершено. Проаналізувати зв'язки між відомими персонажами?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nПочати з: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Триває сканування серії. Призупиніть його перед генерацією цієї книги."
+
+msgid "series_scan_cancel"
+msgstr "Скасувати сканування"
+
+msgid "series_scan_cancelled"
+msgstr "Сканування серії скасовано."
+
+msgid "series_scan_change_start"
+msgstr "Вибрати інший розділ"
+
+msgid "series_scan_continue"
+msgstr "Продовжити з вибраними книгами"
+
+msgid "series_scan_current"
+msgstr "(поточна)"
+
+msgid "series_scan_done"
+msgstr "Сканування серії завершено."
+
+msgid "series_scan_error"
+msgstr "Сканування серії зупинено: %s"
+
+msgid "series_scan_later"
+msgstr "Пізніше"
+
+msgid "series_scan_low_memory"
+msgstr "Сканування серії призупинено: мало пам'яті."
+
+msgid "series_scan_menu"
+msgstr "Сканувати книги серії"
+
+msgid "series_scan_no_books"
+msgstr "Книги серії не вибрано."
+
+msgid "series_scan_none_found"
+msgstr "На цьому пристрої не знайдено книг серії."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Немає призупиненого сканування серії."
+
+msgid "series_scan_open_failed"
+msgstr "Не вдалося відкрити %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Пауза"
+
+msgid "series_scan_paused"
+msgstr "Сканування серії призупинено."
+
+msgid "series_scan_paused_menu"
+msgstr "Сканування серії на паузі"
+
+msgid "series_scan_pick_books"
+msgstr "Виберіть книги серії для сканування"
+
+msgid "series_scan_pick_start"
+msgstr "Початковий розділ для %s"
+
+msgid "series_scan_progress"
+msgstr "Скан серії: том %s, розділ %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Продовжити"
+
+msgid "series_scan_resume_hint"
+msgstr "Сканування серії на паузі. Продовжіть його в Контексті серії."
+
+msgid "series_scan_review"
+msgstr "Сканувати ці книги у фоні?"
+
+msgid "series_scan_start"
+msgstr "Почати сканування"
+
+msgid "series_scan_started"
+msgstr "Сканування серії запущено у фоні."
+
+msgid "series_scan_use_default"
+msgstr "Використати цей початковий розділ"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

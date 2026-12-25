@@ -89,7 +89,11 @@ describe("X-Ray Architecture Contract Spec", function()
                 "syncSeriesGraphFromBook", "characterGraphSummary", "exportSeriesGedcom",
                 "importCharacterMapGedcom", "importGedcomFile",
                 "confirmGraphAnalyze", "startGraphAnalyze", "cancelGraphAnalyze",
-                "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult"
+                "buildGraphAnalyzePrompt", "applyGraphAnalyzeResult",
+                "showSeriesScanDialog", "startSeriesScan", "pauseSeriesScan", "resumeSeriesScan",
+                "cancelSeriesScan", "isSeriesScanActive", "getSeriesScanProgressText",
+                "listSeriesScanBooks", "defaultSeriesScanStart", "buildSeriesScanChapters",
+                "isSeriesScanChapterComplete", "openSeriesScanDocument", "onSeriesScanReaderReady"
             }
             for _, m in ipairs(expected_ui_methods) do
                 assert.is_not_nil(xray_ui[m], "Missing method on xray_ui: " .. m)
@@ -330,6 +334,17 @@ describe("X-Ray Architecture Contract Spec", function()
                 "importCharacterMapGedcom", "importGedcomFile",
             }) do
                 assert.are.equal("function", type(xray_graph_ui[m]), "Missing xray_graph_ui." .. m)
+            end
+            local xray_series_scan = require("xray_series_scan")
+            for _, m in ipairs({
+                "showSeriesScanDialog", "startSeriesScan", "pauseSeriesScan", "resumeSeriesScan",
+                "cancelSeriesScan", "isSeriesScanActive", "getSeriesScanProgressText",
+                "listSeriesScanBooks", "defaultSeriesScanStart", "buildSeriesScanChapters",
+                "isSeriesScanChapterComplete", "openSeriesScanDocument", "closeSeriesScanDocument",
+                "loadSeriesScanJob", "saveSeriesScanJob", "gedcomCoverageForBook",
+                "feedSeriesGraphFromScan", "onSeriesScanReaderReady",
+            }) do
+                assert.are.equal("function", type(xray_series_scan[m]), "Missing xray_series_scan." .. m)
             end
             local xray_graph_analyze = require("xray_graph_analyze")
             for _, m in ipairs({

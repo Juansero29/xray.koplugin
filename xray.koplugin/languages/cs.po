@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Exportovat / otevřít mapu postav"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "Importováno %d osob, %d rodin, %d vazeb."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Soubor GEDCOM se nepodařilo importovat: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Importovat %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Importovat mapu postav / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Soubor GEDCOM nebyl nalezen. Zkopírujte soubor .ged do zařízení a zkuste to znovu."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Vyberte soubor GEDCOM"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Předchozí knihy ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Předch.]"
+
+msgid "series_scan_analyze_now"
+msgstr "Analyzovat vztahy"
+
+msgid "series_scan_analyze_offer"
+msgstr "Skenování dokončeno. Analyzovat nyní vztahy mezi známými postavami?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nZačít od: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Probíhá skenování série. Před generováním této knihy ho pozastavte."
+
+msgid "series_scan_cancel"
+msgstr "Zrušit skenování"
+
+msgid "series_scan_cancelled"
+msgstr "Skenování série zrušeno."
+
+msgid "series_scan_change_start"
+msgstr "Zvolit jinou kapitolu"
+
+msgid "series_scan_continue"
+msgstr "Pokračovat s vybranými knihami"
+
+msgid "series_scan_current"
+msgstr "(aktuální)"
+
+msgid "series_scan_done"
+msgstr "Skenování série dokončeno."
+
+msgid "series_scan_error"
+msgstr "Skenování série zastaveno: %s"
+
+msgid "series_scan_later"
+msgstr "Později"
+
+msgid "series_scan_low_memory"
+msgstr "Skenování série pozastaveno: málo paměti."
+
+msgid "series_scan_menu"
+msgstr "Skenovat knihy série"
+
+msgid "series_scan_no_books"
+msgstr "Nejsou vybrány žádné knihy série."
+
+msgid "series_scan_none_found"
+msgstr "Na tomto zařízení nebyly nalezeny knihy série."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Není žádné pozastavené skenování série."
+
+msgid "series_scan_open_failed"
+msgstr "Nelze otevřít %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Pozastavit"
+
+msgid "series_scan_paused"
+msgstr "Skenování série pozastaveno."
+
+msgid "series_scan_paused_menu"
+msgstr "Skenování série pozastaveno"
+
+msgid "series_scan_pick_books"
+msgstr "Vyberte knihy série ke skenování"
+
+msgid "series_scan_pick_start"
+msgstr "Počáteční kapitola pro %s"
+
+msgid "series_scan_progress"
+msgstr "Sken série: díl %s, kapitola %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Pokračovat"
+
+msgid "series_scan_resume_hint"
+msgstr "Skenování série je pozastaveno. Pokračujte v Kontextu série."
+
+msgid "series_scan_review"
+msgstr "Skenovat tyto knihy na pozadí?"
+
+msgid "series_scan_start"
+msgstr "Spustit sken"
+
+msgid "series_scan_started"
+msgstr "Skenování série spuštěno na pozadí."
+
+msgid "series_scan_use_default"
+msgstr "Použít tuto počáteční kapitolu"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

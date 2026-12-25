@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Извези / отвори мапу ликова"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "Uvezeno %d osoba, %d porodica, %d veza."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "GEDCOM fajl nije uvezen: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "Uvezi %s"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Uvezi mapu likova / GEDCOM"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "GEDCOM fajl nije pronađen. Kopirajte .ged fajl na uređaj i pokušajte ponovo."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Izaberite GEDCOM fajl"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Претходне књиге ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Претходно]"
+
+msgid "series_scan_analyze_now"
+msgstr "Analiziraj odnose"
+
+msgid "series_scan_analyze_offer"
+msgstr "Skeniranje je završeno. Analizirati sada odnose među poznatim likovima?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nPočni od: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Skeniranje serije je u toku. Pauzirajte ga pre generisanja ove knjige."
+
+msgid "series_scan_cancel"
+msgstr "Otkaži skeniranje"
+
+msgid "series_scan_cancelled"
+msgstr "Skeniranje serije je otkazano."
+
+msgid "series_scan_change_start"
+msgstr "Izaberi drugo poglavlje"
+
+msgid "series_scan_continue"
+msgstr "Nastavi sa izabranim knjigama"
+
+msgid "series_scan_current"
+msgstr "(trenutna)"
+
+msgid "series_scan_done"
+msgstr "Skeniranje serije je završeno."
+
+msgid "series_scan_error"
+msgstr "Skeniranje serije je zaustavljeno: %s"
+
+msgid "series_scan_later"
+msgstr "Kasnije"
+
+msgid "series_scan_low_memory"
+msgstr "Skeniranje serije je pauzirano: malo memorije."
+
+msgid "series_scan_menu"
+msgstr "Skeniraj knjige serije"
+
+msgid "series_scan_no_books"
+msgstr "Nijedna knjiga serije nije izabrana."
+
+msgid "series_scan_none_found"
+msgstr "Na ovom uređaju nisu pronađene knjige serije."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Nema pauziranog skeniranja serije za nastavak."
+
+msgid "series_scan_open_failed"
+msgstr "Nije moguće otvoriti %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Pauza"
+
+msgid "series_scan_paused"
+msgstr "Skeniranje serije je pauzirano."
+
+msgid "series_scan_paused_menu"
+msgstr "Skeniranje serije je pauzirano"
+
+msgid "series_scan_pick_books"
+msgstr "Izaberite knjige serije za skeniranje"
+
+msgid "series_scan_pick_start"
+msgstr "Početno poglavlje za %s"
+
+msgid "series_scan_progress"
+msgstr "Sken serije: tom %s, poglavlje %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Nastavi"
+
+msgid "series_scan_resume_hint"
+msgstr "Skeniranje serije je pauzirano. Nastavite iz Konteksta serije."
+
+msgid "series_scan_review"
+msgstr "Skenirati ove knjige u pozadini?"
+
+msgid "series_scan_start"
+msgstr "Pokreni sken"
+
+msgid "series_scan_started"
+msgstr "Skeniranje serije je pokrenuto u pozadini."
+
+msgid "series_scan_use_default"
+msgstr "Koristi ovo početno poglavlje"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"

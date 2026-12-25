@@ -1511,6 +1511,96 @@ msgstr "── Prior Books ──"
 msgid "series_prior_label"
 msgstr "[Prior]"
 
+msgid "series_scan_analyze_now"
+msgstr "Analyze relationships"
+
+msgid "series_scan_analyze_offer"
+msgstr "Scan finished. Analyze relationships among known characters now?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nStart at: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "A series scan is running. Pause it before pre-generating this book."
+
+msgid "series_scan_cancel"
+msgstr "Cancel scan"
+
+msgid "series_scan_cancelled"
+msgstr "Series scan cancelled."
+
+msgid "series_scan_change_start"
+msgstr "Choose another chapter"
+
+msgid "series_scan_continue"
+msgstr "Continue with selected books"
+
+msgid "series_scan_current"
+msgstr "(current)"
+
+msgid "series_scan_done"
+msgstr "Series scan finished."
+
+msgid "series_scan_error"
+msgstr "Series scan stopped: %s"
+
+msgid "series_scan_later"
+msgstr "Later"
+
+msgid "series_scan_low_memory"
+msgstr "Series scan paused: device memory is low."
+
+msgid "series_scan_menu"
+msgstr "Scan series books"
+
+msgid "series_scan_no_books"
+msgstr "No series books selected."
+
+msgid "series_scan_none_found"
+msgstr "No series books were found on this device."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "No paused series scan to resume."
+
+msgid "series_scan_open_failed"
+msgstr "Could not open %s: %s"
+
+msgid "series_scan_pause"
+msgstr "Pause"
+
+msgid "series_scan_paused"
+msgstr "Series scan paused."
+
+msgid "series_scan_paused_menu"
+msgstr "Series scan paused"
+
+msgid "series_scan_pick_books"
+msgstr "Select series books to scan"
+
+msgid "series_scan_pick_start"
+msgstr "Start chapter for %s"
+
+msgid "series_scan_progress"
+msgstr "Series scan: tome %s, chapter %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Resume"
+
+msgid "series_scan_resume_hint"
+msgstr "A series scan is paused. Resume it from Series Context."
+
+msgid "series_scan_review"
+msgstr "Scan these books in the background?"
+
+msgid "series_scan_start"
+msgstr "Start scan"
+
+msgid "series_scan_started"
+msgstr "Series scan started in the background."
+
+msgid "series_scan_use_default"
+msgstr "Use this start chapter"
+
 msgid "single_key_cleared"
 msgstr "%s API key cleared."
 

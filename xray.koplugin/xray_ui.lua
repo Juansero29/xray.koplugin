@@ -64,6 +64,7 @@ safeRequireSubModule("xray_timeline_edit")
 safeRequireSubModule("xray_edit_page")
 safeRequireSubModule("xray_graph_ui")
 safeRequireSubModule("xray_graph_analyze")
+safeRequireSubModule("xray_series_scan")
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Bottom-panel popup widget and imports for new UI
@@ -2222,6 +2223,14 @@ end
 function M:startFullBookPreGeneration()
     if self.ai_helper and type(self.ai_helper.hasApiKey) == "function" and not self.ai_helper:hasApiKey() then
         if self.showWelcomeCard then self:showWelcomeCard() end
+        return
+    end
+
+    if self.isSeriesScanActive and self:isSeriesScanActive() then
+        UIManager:show(InfoMessage:new{
+            text = self.loc and self.loc:t("series_scan_busy_pregenerate") or "A series scan is running. Pause it before pre-generating this book.",
+            timeout = 4,
+        })
         return
     end
 

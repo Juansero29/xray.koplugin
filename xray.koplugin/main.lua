@@ -289,6 +289,9 @@ function XRayPlugin:destroy()
     if self.cancelGraphAnalyze then
         pcall(function() self:cancelGraphAnalyze() end)
     end
+    if self.pauseSeriesScan then
+        pcall(function() self:pauseSeriesScan("plugin destroyed") end)
+    end
     if self.cancelTimelineRegeneration then
         pcall(function() self:cancelTimelineRegeneration() end)
     end
@@ -389,6 +392,9 @@ function XRayPlugin:onSuspend()
     end
     if self.cancelGraphAnalyze then
         pcall(function() self:cancelGraphAnalyze() end)
+    end
+    if self.pauseSeriesScan then
+        pcall(function() self:pauseSeriesScan("device suspended") end)
     end
     if self.flushSeriesSync then
         pcall(function() self:flushSeriesSync() end)
@@ -654,6 +660,9 @@ function XRayPlugin:reclaimMemory(level)
         if self._cancelGateRefinement then
             pcall(function() self:_cancelGateRefinement("critical memory reclaim") end)
         end
+        if self.pauseSeriesScan and self.isSeriesScanActive and self:isSeriesScanActive() then
+            pcall(function() self:pauseSeriesScan("critical memory reclaim") end)
+        end
     end
 end
 
@@ -675,6 +684,9 @@ function XRayPlugin:onReaderReady()
     self:autoLoadCache()
     if self.onTimelineReaderReady then
         pcall(function() self:onTimelineReaderReady() end)
+    end
+    if self.onSeriesScanReaderReady then
+        pcall(function() self:onSeriesScanReaderReady() end)
     end
     -- Reset per-session chapter fetch tracking
     self.last_auto_chapter = nil

@@ -854,22 +854,22 @@ msgid "graph_export_map"
 msgstr "Personagekaart exporteren / openen"
 
 msgid "graph_import_done"
-msgstr ""
+msgstr "%d personen, %d families, %d associaties geïmporteerd."
 
 msgid "graph_import_failed"
-msgstr ""
+msgstr "Kan het GEDCOM-bestand niet importeren: %s"
 
 msgid "graph_import_found"
-msgstr ""
+msgstr "%s importeren"
 
 msgid "graph_import_map"
-msgstr ""
+msgstr "Personagekaart / GEDCOM importeren"
 
 msgid "graph_import_none"
-msgstr ""
+msgstr "Geen GEDCOM-bestand gevonden. Kopieer een .ged-bestand naar het apparaat en probeer opnieuw."
 
 msgid "graph_import_pick"
-msgstr ""
+msgstr "Kies een GEDCOM-bestand"
 
 # en-hash: 21c6039412437e0396306436d75be6b3
 msgid "graph_need_other_person"
@@ -2006,6 +2006,96 @@ msgstr "── Eerdere boeken ──"
 # en-hash: 38a1412b98e409d6f6a0b2464c62fa08
 msgid "series_prior_label"
 msgstr "[Eerder]"
+
+msgid "series_scan_analyze_now"
+msgstr "Relaties analyseren"
+
+msgid "series_scan_analyze_offer"
+msgstr "Scan voltooid. Relaties tussen bekende personages nu analyseren?"
+
+msgid "series_scan_book_start"
+msgstr "%s\nStarten bij: %s"
+
+msgid "series_scan_busy_pregenerate"
+msgstr "Er loopt een seriescan. Pauzeer die voordat u dit boek voorgeneert."
+
+msgid "series_scan_cancel"
+msgstr "Scan annuleren"
+
+msgid "series_scan_cancelled"
+msgstr "Seriescan geannuleerd."
+
+msgid "series_scan_change_start"
+msgstr "Ander hoofdstuk kiezen"
+
+msgid "series_scan_continue"
+msgstr "Doorgaan met geselecteerde boeken"
+
+msgid "series_scan_current"
+msgstr "(huidig)"
+
+msgid "series_scan_done"
+msgstr "Seriescan voltooid."
+
+msgid "series_scan_error"
+msgstr "Seriescan gestopt: %s"
+
+msgid "series_scan_later"
+msgstr "Niet nu"
+
+msgid "series_scan_low_memory"
+msgstr "Seriescan gepauzeerd: te weinig geheugen."
+
+msgid "series_scan_menu"
+msgstr "Serieboeken scannen"
+
+msgid "series_scan_no_books"
+msgstr "Geen serieboeken geselecteerd."
+
+msgid "series_scan_none_found"
+msgstr "Geen serieboeken gevonden op dit apparaat."
+
+msgid "series_scan_nothing_to_resume"
+msgstr "Geen gepauzeerde seriescan om te hervatten."
+
+msgid "series_scan_open_failed"
+msgstr "Kan %s niet openen: %s"
+
+msgid "series_scan_pause"
+msgstr "Pauzeren"
+
+msgid "series_scan_paused"
+msgstr "Seriescan gepauzeerd."
+
+msgid "series_scan_paused_menu"
+msgstr "Seriescan gepauzeerd"
+
+msgid "series_scan_pick_books"
+msgstr "Serieboeken kiezen om te scannen"
+
+msgid "series_scan_pick_start"
+msgstr "Starthoofdstuk voor %s"
+
+msgid "series_scan_progress"
+msgstr "Seriescan: deel %s, hoofdstuk %s/%s"
+
+msgid "series_scan_resume"
+msgstr "Hervatten"
+
+msgid "series_scan_resume_hint"
+msgstr "Een seriescan is gepauzeerd. Hervat via Seriecontext."
+
+msgid "series_scan_review"
+msgstr "Deze boeken op de achtergrond scannen?"
+
+msgid "series_scan_start"
+msgstr "Scan starten"
+
+msgid "series_scan_started"
+msgstr "Seriescan op de achtergrond gestart."
+
+msgid "series_scan_use_default"
+msgstr "Dit starthoofdstuk gebruiken"
 
 # en-hash: 4307bc48de0a1f321210a63396bea390
 msgid "single_key_cleared"
